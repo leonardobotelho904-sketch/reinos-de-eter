@@ -17,27 +17,27 @@ let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/429
 const trees=Array.from({length:1050},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
 const rocks=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
 const houses=[
-{x:1050,y:930,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
-{x:2050,y:930,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
-{x:1050,y:1450,w:135,h:105,name:'Casa',color:'#936847'},
-{x:2050,y:1450,w:155,h:110,name:'Mercado',color:'#a17a4c',shop:'MERCADO',sign:'#547744'},
-{x:1550,y:1950,w:170,h:105,name:'Salão da Vila',color:'#76513f'},
-{x:950,y:1950,w:145,h:112,name:'Botica',color:'#8b6848',shop:'BOTICA',sign:'#4b8060'},
-{x:2250,y:1950,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMazém',sign:'#80613c'},
-{x:1550,y:2450,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
+{x:1250,y:980,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
+{x:1900,y:980,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
+{x:1250,y:1370,w:135,h:105,name:'Casa',color:'#936847'},
+{x:1900,y:1370,w:155,h:110,name:'Mercado',color:'#a17a4c',shop:'MERCADO',sign:'#547744'},
+{x:1570,y:1770,w:170,h:105,name:'Salão da Vila',color:'#76513f'},
+{x:1120,y:1770,w:145,h:112,name:'Botica',color:'#8b6848',shop:'BOTICA',sign:'#4b8060'},
+{x:2070,y:1770,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMAZÉM',sign:'#80613c'},
+{x:1570,y:2110,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
 ];
 
 
-const villageFence={x:800,y:700,w:2300,h:2050,gateWidth:220};
+const villageFence={x:900,y:800,w:1800,h:1550,gateWidth:200};
 const gateGuards=[
- {x:1880,y:745,name:'Guarda Norte 1',dir:'down',talk:'O portão norte está protegido.'},
- {x:1990,y:745,name:'Guarda Norte 2',dir:'down',talk:'Fique atento aos Raiders que vêm da floresta.'},
- {x:1880,y:2705,name:'Guarda Sul 1',dir:'up',talk:'Estamos vigiando a estrada sul.'},
- {x:1990,y:2705,name:'Guarda Sul 2',dir:'up',talk:'Nenhum invasor passará por aqui.'},
- {x:815,y:1620,name:'Guarda Oeste 1',dir:'right',talk:'O portão oeste está sob vigilância.'},
- {x:815,y:1730,name:'Guarda Oeste 2',dir:'right',talk:'Avise se avistar Raiders.'},
- {x:3085,y:1620,name:'Guarda Leste 1',dir:'left',talk:'Estamos protegendo a entrada leste.'},
- {x:3085,y:1730,name:'Guarda Leste 2',dir:'left',talk:'A vila está segura enquanto estivermos aqui.'}
+ {x:1745,y:845,name:'Guarda Norte 1',dir:'down',talk:'O portão norte está protegido.'},
+ {x:1855,y:845,name:'Guarda Norte 2',dir:'down',talk:'Fique atento aos Raiders que vêm da floresta.'},
+ {x:1745,y:2305,name:'Guarda Sul 1',dir:'up',talk:'Estamos vigiando a estrada sul.'},
+ {x:1855,y:2305,name:'Guarda Sul 2',dir:'up',talk:'Nenhum invasor passará por aqui.'},
+ {x:915,y:1480,name:'Guarda Oeste 1',dir:'right',talk:'O portão oeste está sob vigilância.'},
+ {x:915,y:1590,name:'Guarda Oeste 2',dir:'right',talk:'Avise se avistar Raiders.'},
+ {x:2685,y:1480,name:'Guarda Leste 1',dir:'left',talk:'Estamos protegendo a entrada leste.'},
+ {x:2685,y:1590,name:'Guarda Leste 2',dir:'left',talk:'A vila está segura enquanto estivermos aqui.'}
 ];
 function drawFence(){
  const f=villageFence,L=f.x-camera.x,T=f.y-camera.y,R=L+f.w,B=T+f.h,cx=f.x+f.w/2,cy=f.y+f.h/2,g=f.gateWidth/2;
@@ -80,10 +80,10 @@ function resetDefenders(){
 }
 function spawnRaiders(now){
  const gates=[
- {x:1620,y:760,tx:1620,ty:865},{x:1720,y:760,tx:1720,ty:865},
- {x:1620,y:1830,tx:1620,ty:1725},{x:1720,y:1830,tx:1720,ty:1725},
- {x:1040,y:1250,tx:1165,ty:1250},{x:1040,y:1340,tx:1165,ty:1340},
- {x:2300,y:1250,tx:2175,ty:1250},{x:2300,y:1340,tx:2175,ty:1340}
+ {x:1745,y:680,tx:1745,ty:845},{x:1855,y:680,tx:1855,ty:845},
+ {x:1745,y:2500,tx:1745,ty:2305},{x:1855,y:2500,tx:1855,ty:2305},
+ {x:720,y:1480,tx:915,ty:1480},{x:720,y:1590,tx:915,ty:1590},
+ {x:2880,y:1480,tx:2685,ty:1480},{x:2880,y:1590,tx:2685,ty:1590}
  ];
  const wave=(window.raidWave=(window.raidWave||0)+1),count= Math.min(3+wave,8);gates.slice(0,count).forEach((p,i)=>raiders.push({id:now+i,x:monsterCamp.x+monsterCamp.w/2+(rand()-.5)*80,y:monsterCamp.y+monsterCamp.h+(rand()-.5)*35,hp:65+wave*12,maxHp:65+wave*12,damage:6+Math.floor(wave/2),level:wave,speed:24+Math.min(10,wave),attackAt:0,alive:true,targetX:p.tx,targetY:p.ty,gate:i}));
  showToast('Raiders estão atacando os portões!');
@@ -363,14 +363,14 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const sprite=blueSprites[spriteName];
  if(sprite&&sprite.complete&&sprite.naturalWidth>=512&&sprite.naturalHeight>=128){
    const frame=spriteName==='parado'?Math.floor(now/280)%4:Math.min(3,Math.floor((now%320)/80));
-   ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,frame*128,0,128,128,x-42,y-56,84,84);
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,frame*128,0,128,128,x-34,y-46,68,68);
  }else{
    ctx.fillStyle='#17231a';ctx.fillRect(x-11,y+10,22,5);
    ctx.fillStyle=player.className==='Guardião'?'#b58b48':player.className==='Druida'?'#4b9b69':player.className==='Rastreador'?'#c49b45':'#168de0';ctx.fillRect(x-9,y-13,18,25);
    ctx.fillStyle='#e7bd8b';ctx.fillRect(x-7,y-22,14,12);ctx.fillStyle='#33251f';ctx.fillRect(x-8,y-24,16,5);
  }
- drawPlayerCarry(now,x,y);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-68);
- if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,38,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
+ drawPlayerCarry(now,x,y);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-58);
+ if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,30,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
 function drawMini(){mctx.fillStyle='#244b34';mctx.fillRect(0,0,mini.width,mini.height);mctx.fillStyle='#806544';mctx.fillRect(0,mini.height*.52-2,mini.width,4);for(const l of lakes){mctx.fillStyle='#4389a4';mctx.beginPath();mctx.ellipse(l.x/W*mini.width,l.y/H*mini.height,l.rx/W*mini.width,l.ry/H*mini.height,0,0,Math.PI*2);mctx.fill()}mctx.strokeStyle='#c49a64';mctx.lineWidth=2;mctx.strokeRect(villageFence.x/W*mini.width,villageFence.y/H*mini.height,villageFence.w/W*mini.width,villageFence.h/H*mini.height);mctx.fillStyle='#d6b47a';for(const h of houses)mctx.fillRect(h.x/W*mini.width-3,h.y/H*mini.height-3,6,6);mctx.fillStyle='#fff';mctx.fillRect(player.x/W*mini.width-3,player.y/H*mini.height-3,6,6);mctx.strokeStyle='#fff';mctx.strokeRect(camera.x/W*mini.width,camera.y/H*mini.height,VIEW.w/W*mini.width,VIEW.h/H*mini.height)}
 function continueAfterDeath(){if(!deathAt||!player)return;player.carrying=null;deathAt=0;player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;camera.x=player.x-VIEW.w/2;camera.y=player.y-VIEW.h/2;keys.clear();updateHud();showToast('Você renasceu na Vila de Éter.');save()}
 canvas.addEventListener('pointerdown',e=>{if(!deathAt)return;const r=canvas.getBoundingClientRect(),sx=canvas.width/r.width,sy=canvas.height/r.height,px=(VIEW.w-430)/2,py=(VIEW.h-190)/2,bx=px+115,by=py+128;if((e.clientX-r.left)*sx>=bx&&(e.clientX-r.left)*sx<=bx+200&&(e.clientY-r.top)*sy>=by&&(e.clientY-r.top)*sy<=by+46)continueAfterDeath()});
