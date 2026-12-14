@@ -129,7 +129,7 @@ const wildTypes={
 let wildlife=[],carcasses=[],labLog=[],vaultStock={},cart={x:1460,y:1545,w:66,h:42,bodies:[],moving:false},labWorkers=[
  {x:1280,y:1440,name:'Pesquisador',role:'researcher',phase:'idle',t:0,workX:1280,workY:1440},
  {x:1360,y:1440,name:'Anatomista',role:'anatomist',phase:'idle',t:0,workX:1360,workY:1440}
-],labStock={},labProcessed=0,labUpgrade=1,labActionAt=0,monsterCamp={x:260,y:260,w:470,h:390};
+],collectors=[{name:'Coletor 1',x:lab.x+lab.w+45,y:lab.y+lab.h+5,homeX:lab.x+lab.w+45,homeY:lab.y+lab.h+5,phase:'idle',bodyId:null},{name:'Coletor 2',x:lab.x+lab.w+78,y:lab.y+lab.h+5,homeX:lab.x+lab.w+78,homeY:lab.y+lab.h+5,phase:'idle',bodyId:null}],labStock={},labProcessed=0,labUpgrade=1,labActionAt=0,monsterCamp={x:260,y:260,w:470,h:390};
 try{const savedLab=JSON.parse(localStorage.getItem(SAVE+'-lab')||'null');if(savedLab){labLog=savedLab.labLog||[];vaultStock=savedLab.vaultStock||{};labStock=savedLab.labStock||{};labProcessed=savedLab.labProcessed||0;labUpgrade=savedLab.labUpgrade||1}}catch{}
 function makeWildlife(){
  wildlife=[];
@@ -177,6 +177,13 @@ function drawMonsterCamp(){
  hut(65,70,105,75,'#594334');hut(260,85,120,85,'#674334');hut(160,235,130,85,'#4f3c32');
  ctx.fillStyle='#f0c68b';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.fillText('ACAMPAMENTO DOS MONSTROS',x+c.w/2,y+28);
 }
+function drawCollectors(now){
+ for(const c of collectors){const x=c.x-camera.x,y=c.y-camera.y;if(x<-35||y<-35||x>VIEW.w+35||y>VIEW.h+35)continue;
+  ctx.fillStyle='#354333';ctx.fillRect(x-9,y+8,18,5);ctx.fillStyle='#9a7547';ctx.fillRect(x-8,y-12,16,21);ctx.fillStyle='#d8b58d';ctx.fillRect(x-6,y-22,12,10);ctx.fillStyle='#57402b';ctx.fillRect(x-7,y-25,14,5);ctx.fillStyle='#fff0d0';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(c.name,x,y-30);
+  if(c.phase==='back'){ctx.fillStyle='#74513a';ctx.fillRect(x-13,y-23,26,11);ctx.fillStyle='#d2c09d';ctx.fillRect(x+7,y-21,7,7)}
+  if(c.phase==='out'||c.phase==='back'){ctx.fillStyle='#f4d18a';ctx.font='9px system-ui';ctx.fillText(c.phase==='out'?'BUSCANDO':'LEVANDO',x,y+23)}
+ }
+}
 function drawLabWorkers(now){
  for(const w of labWorkers){const x=w.x-camera.x,y=w.y-camera.y;ctx.fillStyle='#26352a';ctx.fillRect(x-8,y+8,16,5);ctx.fillStyle=w.role==='researcher'?'#6b91a0':'#b1b6a0';ctx.fillRect(x-8,y-12,16,21);ctx.fillStyle='#d7b38c';ctx.fillRect(x-6,y-21,12,10);ctx.fillStyle='#47372b';ctx.fillRect(x-7,y-24,14,5);ctx.fillStyle='#fff0d0';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(w.name,x,y-29);
   if(w.phase==='work'){const body=carcasses.find(c=>c.id===w.bodyId);ctx.fillStyle='#5a4735';ctx.fillRect(x-25,y+3,50,12);ctx.fillStyle=body?(wildTypes[body.type]?.color||'#80513b'):'#80513b';ctx.fillRect(x-18,y-2,36,8);const pulse=Math.sin(now/90);ctx.strokeStyle='#e6d4a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+9,y-4);ctx.lineTo(x+17+pulse*5,y+8);ctx.moveTo(x-9,y-4);ctx.lineTo(x-17-pulse*5,y+8);ctx.stroke();ctx.fillStyle='#f4d18a';ctx.font='9px system-ui';ctx.fillText('DISSECANDO',x,y+29)}
@@ -205,8 +212,21 @@ function startCartDelivery(){
  cart.moving=true;cart.targetX=lab.x+lab.w+35;cart.targetY=lab.y+lab.h+20;showToast('Levando a carroça até o laboratório...');
 }
 function addLabLog(message){labLog.unshift({time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),message});if(labLog.length>60)labLog.length=60;try{localStorage.setItem(SAVE+'-lab',JSON.stringify({labLog,vaultStock,labStock,labProcessed,labUpgrade}))}catch{}}
+function updateCollectors(now,dt){
+ for(const c of collectors){
+  if(c.phase==='idle'){
+   const body=carcasses.filter(b=>!b.loaded&&!b.carried&&!b.inside&&!b.atLab&&!b.claimed&&Math.hypot(b.x-lab.x,b.y-lab.y)<1050).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
+   if(body){body.claimed=true;c.bodyId=body.id;c.phase='out';addLabLog(c.name+' saiu para recolher '+body.label+'.')}
+  }
+  const body=carcasses.find(b=>b.id===c.bodyId);
+  if(c.phase==='out'&&body){const d=Math.hypot(body.x-c.x,body.y-c.y);if(d>20){c.x+=(body.x-c.x)/d*Math.min(d,100*dt);c.y+=(body.y-c.y)/d*Math.min(d,100*dt)}else{body.carried=true;c.phase='back';c.t=now;addLabLog(c.name+' recolheu '+body.label+' e está retornando ao laboratório.')}}
+  else if(c.phase==='back'&&body){const tx=lab.x+lab.w/2+12,ty=lab.y+lab.h+22,d=Math.hypot(tx-c.x,ty-c.y);if(d>12){c.x+=(tx-c.x)/d*Math.min(d,100*dt);c.y+=(ty-c.y)/d*Math.min(d,100*dt);body.x=c.x;body.y=c.y-18}else{body.carried=false;body.atLab=true;body.inside=false;body.claimed=false;body.x=tx;body.y=ty;c.phase='idle';c.bodyId=null;addLabLog(c.name+' entregou '+body.label+' no laboratório.');showToast(c.name+' entregou um corpo para dissecação.')}} 
+  else if(!body&&c.phase!=='idle'){c.phase='idle';c.bodyId=null}
+  if(c.phase==='idle'){c.x+=(c.homeX-c.x)*Math.min(1,dt*4);c.y+=(c.homeY-c.y)*Math.min(1,dt*4)}
+ }
+}
 function processLabBodies(now,dt){
- // Os ajudantes permanecem em suas bancadas; só recebem corpos entregues no laboratório.
+ // Pesquisador e anatomista permanecem nas bancadas; coletores trazem os corpos.
  for(const w of labWorkers){
   w.x=w.workX;w.y=w.workY;
   if(w.phase==='idle'){
@@ -247,7 +267,7 @@ function openLabPanel(){
 }
 function renderLabPanel(){
  const box=$('building-items');$('building-footer').textContent='Corpos processados: '+labProcessed+' · Nível do laboratório: '+labUpgrade;
- box.innerHTML='<div class="shop-item"><div><b>Equipe e bancadas</b><small>Pesquisador e anatomista permanecem na bancada. Corpos entregues: '+carcasses.filter(b=>b.atLab).length+' · Em dissecação: '+labWorkers.filter(w=>w.phase==='work').length+'</small></div></div><div class="shop-item"><div><b>Registro de atividades</b><small>'+(labLog.slice(0,10).map(x=>x.time+' — '+x.message).join('<br>')||'Aguardando a primeira entrega.')+'</small></div></div><div class="shop-item"><div><b>Destino dos materiais</b><small>Todos os materiais obtidos são enviados automaticamente para o Cofre da Vila.</small></div></div>'+
+ box.innerHTML='<div class="shop-item"><div><b>Equipe e bancadas</b><small>Pesquisador e anatomista permanecem na bancada. Coletores em serviço: '+collectors.filter(c=>c.phase!=='idle').length+' · Corpos entregues: '+carcasses.filter(b=>b.atLab).length+' · Em dissecação: '+labWorkers.filter(w=>w.phase==='work').length+'</small></div></div><div class="shop-item"><div><b>Registro de atividades</b><small>'+(labLog.slice(0,10).map(x=>x.time+' — '+x.message).join('<br>')||'Aguardando a primeira entrega.')+'</small></div></div><div class="shop-item"><div><b>Destino dos materiais</b><small>Todos os materiais obtidos são enviados automaticamente para o Cofre da Vila.</small></div></div>'+
  '<div class="shop-item"><div><b>Melhorar laboratório</b><small>Ferramentas melhores, análise mais rápida e chance extra de materiais. Custo: '+(100*labUpgrade)+' ouro.</small></div><button data-lab-upgrade>Melhorar</button></div>'+
  '<div class="shop-item"><div><b>Receitas de fabricação</b><small>Adaga de presa (2 Presas + 2 Couros); Armadura de pele (5 Peles + 3 Couros); Tônico (2 Essências + 2 Géis).</small></div><button data-craft="dagger">Adaga</button></div>'+
  '<div class="shop-item"><div><b>Armadura de pele</b><small>5 Peles de lobo + 3 Couros grossos.</small></div><button data-craft="armor">Fabricar</button></div>'+
@@ -307,7 +327,7 @@ function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hyp
 function blocked(x,y){if(fenceBlocked(x,y))return true;for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
 function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;if(! $('building-modal').classList.contains('hidden')){draw(now);drawMini();requestAnimationFrame(loop);return}if(deathAt){camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop);return}let dx=joyX,dy=joyY;if(keys.has('a')||keys.has('ArrowLeft'))dx--;if(keys.has('d')||keys.has('ArrowRight'))dx++;if(keys.has('w')||keys.has('ArrowUp'))dy--;if(keys.has('s')||keys.has('ArrowDown'))dy++;if(Math.abs(dx)>0.12||Math.abs(dy)>0.12){if(Math.abs(dx)>Math.abs(dy))player.direction=dx<0?'left':'right';else player.direction=dy<0?'up':'down'}movePlayer(dx,dy,dt);if(player.carrying)player.speed= Math.max(65,statsFor(player.className).speed*.58);else player.speed=statsFor(player.className).speed;movingNow=dx!==0||dy!==0;updateBuildingPrompt();player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
- updateRaidBattle(now,dt);processLabBodies(now,dt);updateWildlife(now,dt);if(player.carrying){const b=carcasses.find(c=>c.id===player.carrying);if(b){b.x=player.x;b.y=player.y-35}}for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
+ updateRaidBattle(now,dt);updateCollectors(now,dt);processLabBodies(now,dt);updateWildlife(now,dt);if(player.carrying){const b=carcasses.find(c=>c.id===player.carrying);if(b){b.x=player.x;b.y=player.y-35}}for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
  camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop)}
 function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();for(let x=0;x<=W;x+=70){const y=H*.52+Math.sin(x/300)*105;if(!x)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#b39465';ctx.lineWidth=3;ctx.stroke()}
 function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35';ctx.beginPath();ctx.ellipse(x,y,l.rx+13,l.ry+13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#397e9a';ctx.beginPath();ctx.ellipse(x,y,l.rx,l.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#75b5c0';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#a5d3d2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x-30,y-15,l.rx*.48,l.ry*.35,-.2,0,Math.PI*2);ctx.stroke()}
@@ -318,7 +338,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- drawMonsterCamp();drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);drawWildlife();for(const b of carcasses)if(!b.loaded&&!b.carried&&!b.inside)drawCarcass(b);drawCart();drawLabWorkers(now);
+ drawMonsterCamp();drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);drawWildlife();for(const b of carcasses)if(!b.loaded&&!b.carried&&!b.inside)drawCarcass(b);drawCart();drawCollectors(now);drawLabWorkers(now);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
