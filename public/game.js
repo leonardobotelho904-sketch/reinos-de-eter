@@ -68,11 +68,59 @@ function fenceBlocked(x,y){
 
 const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
+
+let raiders=[],raidSpawnAt=0;
+function resetDefenders(){
+ for(const g of gateGuards){g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y}
+ raiders=[];raidSpawnAt=0;
+}
+function spawnRaiders(now){
+ const gates=[
+ {x:1620,y:760,tx:1620,ty:865},{x:1720,y:760,tx:1720,ty:865},
+ {x:1620,y:1830,tx:1620,ty:1725},{x:1720,y:1830,tx:1720,ty:1725},
+ {x:1040,y:1250,tx:1165,ty:1250},{x:1040,y:1340,tx:1165,ty:1340},
+ {x:2300,y:1250,tx:2175,ty:1250},{x:2300,y:1340,tx:2175,ty:1340}
+ ];
+ gates.forEach((p,i)=>raiders.push({id:now+i,x:p.x+(rand()-.5)*36,y:p.y+(rand()-.5)*36,hp:65,maxHp:65,damage:6,level:1,speed:38,attackAt:0,alive:true,targetX:p.tx,targetY:p.ty,gate:i}));
+ showToast('Raiders estão atacando os portões!');
+}
+function guardLevelUp(g){
+ while(g.xp>=g.level*25){g.xp-=g.level*25;g.level++;g.maxHp+=18;g.hp=g.maxHp;g.damage+=3;showToast(g.name+' alcançou o nível '+g.level+'!')}
+}
+function updateRaidBattle(now,dt){
+ if(now>=raidSpawnAt){spawnRaiders(now);raidSpawnAt=now+30000}
+ for(const g of gateGuards){
+  if(g.respawnAt&&now>=g.respawnAt){g.hp=g.maxHp;g.respawnAt=0;g.x=g.baseX;g.y=g.baseY;showToast(g.name+' voltou à defesa!')}
+  if(g.hp<=0)continue;
+  let target=null,best=185;
+  for(const r of raiders){if(!r.alive)continue;const d=Math.hypot(r.x-g.x,r.y-g.y);if(d<best){best=d;target=r}}
+  if(target){
+   if(best>34){const d=best||1,step=Math.min(best-30,65*dt);g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step}
+   else if(now>=g.attackAt){g.attackAt=now+850;target.hp-=g.damage;target.hit=now+180;if(target.hp<=0&&target.alive){target.alive=false;g.xp+=12;g.gold=(g.gold||0)+2;guardLevelUp(g)}}
+  }else{const d=Math.hypot(g.baseX-g.x,g.baseY-g.y);if(d>2){g.x+=(g.baseX-g.x)/d*Math.min(d,45*dt);g.y+=(g.baseY-g.y)/d*Math.min(d,45*dt)}}
+ }
+ for(const r of raiders){
+  if(!r.alive)continue;
+  let target=null,best=170;
+  for(const g of gateGuards){if(g.hp<=0)continue;const d=Math.hypot(g.x-r.x,g.y-r.y);if(d<best){best=d;target=g}}
+  if(target){
+   if(best>31){const d=best||1;r.x+=(target.x-r.x)/d*r.speed*dt;r.y+=(target.y-r.y)/d*r.speed*dt}
+   else if(now>=r.attackAt){r.attackAt=now+1100;target.hp=Math.max(0,target.hp-r.damage);if(target.hp<=0){target.respawnAt=now+9000;showToast(target.name+' caiu em combate!')}}
+  }else{const d=Math.hypot(r.targetX-r.x,r.targetY-r.y);if(d>12){r.x+=(r.targetX-r.x)/d*r.speed*dt;r.y+=(r.targetY-r.y)/d*r.speed*dt}}
+ }
+ raiders=raiders.filter(r=>r.alive||now-(r.hit||0)<4000);
+}
+function drawRaiders(now){
+ for(const r of raiders){if(!r.alive)continue;const x=r.x-camera.x,y=r.y-camera.y;if(x<-35||y<-35||x>VIEW.w+35||y>VIEW.h+35)continue;
+  ctx.fillStyle='#30251e';ctx.fillRect(x-11,y+9,22,5);ctx.fillStyle=now<(r.hit||0)?'#fff0a0':'#7b4935';ctx.fillRect(x-9,y-13,18,23);ctx.fillStyle='#d3ad83';ctx.fillRect(x-7,y-23,14,11);ctx.fillStyle='#49332a';ctx.fillRect(x-10,y-26,20,6);ctx.fillStyle='#b7b0a0';ctx.fillRect(x+8,y-14,4,22);
+  ctx.fillStyle='#17130f';ctx.fillRect(x-13,y-34,26,4);ctx.fillStyle='#c84d42';ctx.fillRect(x-13,y-34,26*Math.max(0,r.hp/r.maxHp),4);ctx.fillStyle='#f0d5bd';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Raider Nv. '+r.level,x,y-39);
+ }
+}
 function statsFor(c){return ({'Guardião':{maxHp:140,maxMana:55,damage:18,speed:175},'Arcanista':{maxHp:90,maxMana:120,damage:27,speed:185},'Rastreador':{maxHp:105,maxMana:75,damage:22,speed:215},'Druida':{maxHp:120,maxMana:100,damage:20,speed:185}})[c]||{maxHp:100,maxMana:70,damage:20,speed:180}}
 function makeMobs(){mobs=[];for(let i=0;i<30;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<30&&(Math.hypot(x-1600,y-1230)<430||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
 function start(){const name=$('player-name').value.trim().slice(0,16)||'Aventureiro',cls=$('player-class').value,s=statsFor(cls);let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE)||localStorage.getItem('reinos-eter-solo-v1')||'null')}catch{}
  player={name,className:cls,x:1600,y:1170,direction:'down',hp:s.maxHp,maxHp:s.maxHp,mana:s.maxMana,maxMana:s.maxMana,damage:s.damage,speed:s.speed,xp:0,level:1,gold:0,potions:3,inventory:[]};if(saved&&saved.className===cls){player={...player,...saved,name};player.maxHp=s.maxHp;player.maxMana=s.maxMana;player.damage=s.damage;player.speed=s.speed;player.hp=Math.min(player.hp,player.maxHp);player.mana=Math.min(player.mana??player.maxMana,player.maxMana);player.potions=player.potions??3;player.inventory=player.inventory||[]}
- $('login-panel').classList.add('hidden');$('game-panel').classList.remove('hidden');$('hero-name').textContent=player.name;makeMobs();updateHud();running=true;last=performance.now();requestAnimationFrame(loop);showToast('Você chegou à Vila de Éter!')}
+ $('login-panel').classList.add('hidden');$('game-panel').classList.remove('hidden');$('hero-name').textContent=player.name;makeMobs();resetDefenders();updateHud();running=true;last=performance.now();requestAnimationFrame(loop);showToast('Você chegou à Vila de Éter!')}
 function save(){if(!player)return;try{localStorage.setItem(SAVE,JSON.stringify(player));showToast('Progresso salvo!')}catch{showToast('Não foi possível salvar neste aparelho.')}}
 function showToast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
 function updateHud(){renderCharacterMenu();$('hp-label').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('hp-fill').style.width=(player.hp/player.maxHp*100)+'%';$('mana-label').textContent=Math.floor(player.mana)+' / '+player.maxMana;$('mana-fill').style.width=(player.mana/player.maxMana*100)+'%';const need=player.level*30;$('xp-label').textContent=player.xp+' / '+need+' XP';$('xp-fill').style.width=(player.xp/need*100)+'%';$('gold-label').textContent=player.gold;$('level-label').textContent='Nível '+player.level;$('hero-class').textContent=player.className+' · Nível '+player.level;$('potion-count').textContent=player.potions}
@@ -111,7 +159,7 @@ function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hyp
 function blocked(x,y){if(fenceBlocked(x,y))return true;for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
 function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;if(! $('building-modal').classList.contains('hidden')){draw(now);drawMini();requestAnimationFrame(loop);return}if(deathAt){camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop);return}let dx=joyX,dy=joyY;if(keys.has('a')||keys.has('ArrowLeft'))dx--;if(keys.has('d')||keys.has('ArrowRight'))dx++;if(keys.has('w')||keys.has('ArrowUp'))dy--;if(keys.has('s')||keys.has('ArrowDown'))dy++;if(Math.abs(dx)>0.12||Math.abs(dy)>0.12){if(Math.abs(dx)>Math.abs(dy))player.direction=dx<0?'left':'right';else player.direction=dy<0?'up':'down'}movePlayer(dx,dy,dt);movingNow=dx!==0||dy!==0;updateBuildingPrompt();player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
- for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
+ updateRaidBattle(now,dt);for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
  camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop)}
 function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();for(let x=0;x<=W;x+=70){const y=H*.52+Math.sin(x/300)*105;if(!x)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#b39465';ctx.lineWidth=3;ctx.stroke()}
 function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35';ctx.beginPath();ctx.ellipse(x,y,l.rx+13,l.ry+13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#397e9a';ctx.beginPath();ctx.ellipse(x,y,l.rx,l.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#75b5c0';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#a5d3d2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x-30,y-15,l.rx*.48,l.ry*.35,-.2,0,Math.PI*2);ctx.stroke()}
@@ -122,7 +170,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards)drawGuard(g);
+ drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
