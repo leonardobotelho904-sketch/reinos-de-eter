@@ -177,6 +177,7 @@ function drawMonsterCamp(){
 }
 function drawLabWorkers(now){
  for(const w of labWorkers){const x=w.x-camera.x,y=w.y-camera.y;ctx.fillStyle='#26352a';ctx.fillRect(x-8,y+8,16,5);ctx.fillStyle=w.role==='researcher'?'#6b91a0':'#b1b6a0';ctx.fillRect(x-8,y-12,16,21);ctx.fillStyle='#d7b38c';ctx.fillRect(x-6,y-21,12,10);ctx.fillStyle='#47372b';ctx.fillRect(x-7,y-24,14,5);ctx.fillStyle='#fff0d0';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(w.name,x,y-29);
+  if(w.phase==='carry'){const body=carcasses.find(c=>c.id===w.bodyId);if(body){ctx.fillStyle=body.type==='wolf'?'#92969a':body.type==='boar'?'#936044':body.type==='bear'?'#76513d':body.type==='slime'?'#70c96b':'#80513b';ctx.fillRect(x-13,y-27,26,10);ctx.fillStyle='#d8c4a5';ctx.fillRect(x+7,y-26,7,7)}}
   if(w.phase==='work'){ctx.strokeStyle='#e6d4a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+8,y-4);ctx.lineTo(x+15+Math.sin(now/100)*3,y+5);ctx.stroke()}
  }
 }
