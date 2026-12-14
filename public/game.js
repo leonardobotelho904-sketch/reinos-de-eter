@@ -89,8 +89,8 @@ const GUARD_SKILLS=[
 const GUARD_XP_STEPS=[36,90,165,260,380];
 function awardGuardXp(g,amount){
  const bonus=g.skills.some(s=>s.id==='veterano')?1.25:1;
- g.xp+=Math.round(amount*bonus);
- while(g.skills.length<5&&g.skills.length<GUARD_XP_STEPS.length&&g.xp>=GUARD_XP_STEPS[g.skills.length]){
+ g.xp+=Math.round(amount*bonus);g.totalXp=(g.totalXp||0)+Math.round(amount*bonus);
+ while(g.skills.length<5&&g.skills.length<GUARD_XP_STEPS.length&&g.totalXp>=GUARD_XP_STEPS[g.skills.length]){
   const available=GUARD_SKILLS.filter(s=>!g.skills.some(owned=>owned.id===s.id));
   if(!available.length)break;
   const chosen=available[Math.floor(rand()*available.length)];
@@ -101,11 +101,11 @@ function awardGuardXp(g,amount){
  }
 }
 function saveDefenders(){
- try{localStorage.setItem('reinos-eter-guards-v2',JSON.stringify(gateGuards.map(g=>({name:g.name,xp:g.xp,level:g.level,skills:g.skills||[]}))))}catch{}
+ try{localStorage.setItem('reinos-eter-guards-v2',JSON.stringify(gateGuards.map(g=>({name:g.name,xp:g.xp,totalXp:g.totalXp||0,level:g.level,skills:g.skills||[]}))))}catch{}
 }
 function restoreDefenders(){
  try{const saved=JSON.parse(localStorage.getItem('reinos-eter-guards-v2')||'[]');
-  for(const g of gateGuards){const old=saved.find(s=>s.name===g.name);if(!old)continue;g.xp=old.xp||0;g.level=old.level||1;g.skills=Array.isArray(old.skills)?old.skills.slice(0,5):[];
+  for(const g of gateGuards){const old=saved.find(s=>s.name===g.name);if(!old)continue;g.xp=old.xp||0;g.totalXp=old.totalXp||old.xp||0;g.level=old.level||1;g.skills=Array.isArray(old.skills)?old.skills.slice(0,5):[];
    for(const s of g.skills){const def=GUARD_SKILLS.find(x=>x.id===s.id);if(def)def.apply(g)}
   }
  }catch{}
@@ -119,7 +119,7 @@ function guardPatrolTarget(g){
  return patrolRoute[g.patrolIndex%patrolRoute.length];
 }
 function resetDefenders(){
- for(let i=0;i<gateGuards.length;i++){const g=gateGuards[i];g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y;g.skills=[];g.sight=250;g.patrolSpeed=48;g.armor=0;g.patrolIndex=i;g.routeWait=0;g.skillCooldown=0}
+ for(let i=0;i<gateGuards.length;i++){const g=gateGuards[i];g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y;g.skills=[];g.totalXp=0;g.sight=250;g.patrolSpeed=48;g.armor=0;g.patrolIndex=i;g.routeWait=0;g.skillCooldown=0}
  raiders=[];raidSpawnAt=0;restoreDefenders();
 }
 function spawnRaiders(now){
@@ -173,7 +173,7 @@ function updateRaidBattle(now,dt){
   if(!r.alive)continue;
   let target=null,best=170;
   for(const g of gateGuards){if(g.hp<=0)continue;const d=Math.hypot(g.x-r.x,g.y-r.y);if(d<best){best=d;target=g}}
-  if(target){if(best>31){const d=best||1;r.x+=(target.x-r.x)/d*r.speed*dt;r.y+=(target.y-r.y)/d*r.speed*dt}
+  if(target){if(now<(target.stunnedUntil||0)){}else if(best>31){const d=best||1;r.x+=(target.x-r.x)/d*r.speed*dt;r.y+=(target.y-r.y)/d*r.speed*dt}
    else if(now>=r.attackAt){r.attackAt=now+1100;const armor=target.armor||0;target.hp=Math.max(0,target.hp-r.damage*(1-armor));if(target.hp<=0&&!target.respawnAt){target.respawnAt=now+9000;showToast(target.name+' caiu em combate!')}}
   }else{const d=Math.hypot(r.targetX-r.x,r.targetY-r.y);if(d>12){r.x+=(r.targetX-r.x)/d*r.speed*dt;r.y+=(r.targetY-r.y)/d*r.speed*dt}}
  }
