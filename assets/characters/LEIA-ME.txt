@@ -1,0 +1,5 @@
+ESPÍRITO AZUL — SPRITES
+
+Cada arquivo PNG contém 4 quadros horizontais, cada quadro com 128x128 pixels e fundo transparente.
+Arquivos: parado, andar_baixo, andar_esquerda, andar_direita, andar_cima, ataque e dano.
+Use cada linha como animação de 4 quadros; reproduza os quadros em sequência.
