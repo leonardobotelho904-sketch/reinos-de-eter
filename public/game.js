@@ -74,9 +74,53 @@ const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
 
 let raiders=[],raidSpawnAt=0;
+
+const GUARD_SKILLS=[
+ {id:'runa',name:'Lâmina Rúnica',desc:'+3 de dano permanente',apply:g=>{g.damage+=3}},
+ {id:'vento',name:'Passo do Vento',desc:'Patrulha e perseguição 25% mais rápidas',apply:g=>{g.patrolSpeed*=1.25}},
+ {id:'mira',name:'Mira de Caçador',desc:'Detecta monstros a maior distância',apply:g=>{g.sight+=90}},
+ {id:'ferro',name:'Pele de Ferro',desc:'+35 de vida máxima',apply:g=>{g.maxHp+=35;g.hp+=35}},
+ {id:'arco',name:'Golpe em Arco',desc:'Acerta também inimigos próximos',apply:g=>{}},
+ {id:'fôlego',name:'Fôlego de Batalha',desc:'Recupera vida lentamente durante a patrulha',apply:g=>{}},
+ {id:'selo',name:'Selo Atordoante',desc:'Pode atordoar o alvo por um instante',apply:g=>{}},
+ {id:'veterano',name:'Instinto Veterano',desc:'Recebe 25% mais experiência de combate',apply:g=>{}},
+ {id:'guarda',name:'Postura Guardiã',desc:'Reduz o dano recebido em 20%',apply:g=>{g.armor=.2}}
+];
+const GUARD_XP_STEPS=[36,90,165,260,380];
+function awardGuardXp(g,amount){
+ const bonus=g.skills.some(s=>s.id==='veterano')?1.25:1;
+ g.xp+=Math.round(amount*bonus);
+ while(g.skills.length<5&&g.skills.length<GUARD_XP_STEPS.length&&g.xp>=GUARD_XP_STEPS[g.skills.length]){
+  const available=GUARD_SKILLS.filter(s=>!g.skills.some(owned=>owned.id===s.id));
+  if(!available.length)break;
+  const chosen=available[Math.floor(rand()*available.length)];
+  g.skills.push({id:chosen.id,name:chosen.name,desc:chosen.desc});
+  chosen.apply(g);
+  showToast(g.name+' aprendeu '+chosen.name+'!');
+  saveDefenders();
+ }
+}
+function saveDefenders(){
+ try{localStorage.setItem('reinos-eter-guards-v2',JSON.stringify(gateGuards.map(g=>({name:g.name,xp:g.xp,level:g.level,skills:g.skills||[]}))))}catch{}
+}
+function restoreDefenders(){
+ try{const saved=JSON.parse(localStorage.getItem('reinos-eter-guards-v2')||'[]');
+  for(const g of gateGuards){const old=saved.find(s=>s.name===g.name);if(!old)continue;g.xp=old.xp||0;g.level=old.level||1;g.skills=Array.isArray(old.skills)?old.skills.slice(0,5):[];
+   for(const s of g.skills){const def=GUARD_SKILLS.find(x=>x.id===s.id);if(def)def.apply(g)}
+  }
+ }catch{}
+}
+const patrolRoute=[
+ {x:850,y:740},{x:1740,y:740},{x:2760,y:740},{x:2760,y:1550},
+ {x:2760,y:2420},{x:1740,y:2420},{x:850,y:2420},{x:850,y:1550}
+];
+function guardPatrolTarget(g){
+ if(!g.patrolIndex&&g.patrolIndex!==0)g.patrolIndex=gateGuards.indexOf(g);
+ return patrolRoute[g.patrolIndex%patrolRoute.length];
+}
 function resetDefenders(){
- for(const g of gateGuards){g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y}
- raiders=[];raidSpawnAt=0;
+ for(let i=0;i<gateGuards.length;i++){const g=gateGuards[i];g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y;g.skills=[];g.sight=250;g.patrolSpeed=48;g.armor=0;g.patrolIndex=i;g.routeWait=0;g.skillCooldown=0}
+ raiders=[];raidSpawnAt=0;restoreDefenders();
 }
 function spawnRaiders(now){
  const gates=[
@@ -89,27 +133,48 @@ function spawnRaiders(now){
  showToast('Raiders estão atacando os portões!');
 }
 function guardLevelUp(g){
- while(g.xp>=g.level*25){g.xp-=g.level*25;g.level++;g.maxHp+=18;g.hp=g.maxHp;g.damage+=3;showToast(g.name+' alcançou o nível '+g.level+'!')}
+ while(g.xp>=g.level*25){g.xp-=g.level*25;g.level++;g.maxHp+=12;g.hp=Math.min(g.maxHp,g.hp+30);g.damage+=1;showToast(g.name+' alcançou o nível '+g.level+'!');saveDefenders()}
 }
 function updateRaidBattle(now,dt){
  if(now>=raidSpawnAt){spawnRaiders(now);raidSpawnAt=now+55000+rand()*30000}
+ const enemies=[];
+ for(const r of raiders)if(r.alive)enemies.push({kind:'raider',ref:r,x:r.x,y:r.y,hp:r.hp,alive:true});
+ for(const m of mobs)if(m.alive)enemies.push({kind:'slime',ref:m,x:m.x,y:m.y,hp:m.hp,alive:true});
+ for(const m of wildlife)if(m.alive)enemies.push({kind:m.type,ref:m,x:m.x,y:m.y,hp:m.hp,alive:true});
  for(const g of gateGuards){
-  if(g.respawnAt&&now>=g.respawnAt){g.hp=g.maxHp;g.respawnAt=0;g.x=g.baseX;g.y=g.baseY;showToast(g.name+' voltou à defesa!')}
+  if(g.respawnAt&&now>=g.respawnAt){g.hp=g.maxHp;g.respawnAt=0;g.x=g.baseX;g.y=g.baseY;showToast(g.name+' voltou à patrulha!')}
   if(g.hp<=0)continue;
-  let target=null,best=185;
-  for(const r of raiders){if(!r.alive)continue;const d=Math.hypot(r.x-g.x,r.y-g.y);if(d<best){best=d;target=r}}
+  if(g.skills.some(s=>s.id==='fôlego'))g.hp=Math.min(g.maxHp,g.hp+1.2*dt);
+  let target=null,best=g.sight||250;
+  for(const e of enemies){if(!e.alive||e.ref.hp<=0)continue;const d=Math.hypot(e.x-g.x,e.y-g.y);if(d<best){best=d;target=e}}
   if(target){
-   if(best>34){const d=best||1,step=Math.min(best-30,65*dt);g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step}
-   else if(now>=g.attackAt){g.attackAt=now+850;target.hp-=g.damage;target.hit=now+180;if(target.hp<=0&&target.alive){target.alive=false;carcasses.push({id:'raider-'+Date.now()+'-'+Math.floor(rand()*9999),type:'raider',label:'Raider',x:target.x,y:target.y,created:now});g.xp+=12;g.gold=(g.gold||0)+2;guardLevelUp(g)}}
-  }else{const d=Math.hypot(g.baseX-g.x,g.baseY-g.y);if(d>2){g.x+=(g.baseX-g.x)/d*Math.min(d,45*dt);g.y+=(g.baseY-g.y)/d*Math.min(d,45*dt)}}
+   if(best>34){const d=best||1,step=Math.min(best-30,(g.patrolSpeed||48)*1.35*dt);g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step}
+   else if(now>=g.attackAt){
+    g.attackAt=now-(g.skills.some(s=>s.id==='vento')?180:0)+850;
+    const damage=g.damage+(g.skills.some(s=>s.id==='runa')?0:0);
+    target.ref.hp-=damage;target.ref.hit=now+180;
+    if(g.skills.some(s=>s.id==='selo')&&rand()<.22)target.ref.stunnedUntil=now+1000;
+    if(g.skills.some(s=>s.id==='arco'))for(const e of enemies){if(e!==target&&e.alive&&Math.hypot(e.x-target.x,e.y-target.y)<58){e.ref.hp-=Math.ceil(damage*.45);if(e.ref.hp<=0)e.ref.alive=false}}
+    if(target.ref.hp<=0&&target.ref.alive){
+     target.ref.alive=false;
+     const typ=target.kind;
+     carcasses.push({id:'guard-'+typ+'-'+Date.now()+'-'+Math.floor(rand()*9999),type:typ,label:typ==='slime'?'Slime':typ==='raider'?'Raider':wildTypes[typ]?.label||typ,x:target.x,y:target.y,created:now});
+     awardGuardXp(g,typ==='bear'?22:typ==='boar'?16:typ==='wolf'?13:typ==='raider'?12:8);
+     g.gold=(g.gold||0)+1;guardLevelUp(g);
+    }
+   }
+  }else{
+   const p=guardPatrolTarget(g),d=Math.hypot(p.x-g.x,p.y-g.y);
+   if(d<20){g.patrolIndex=(g.patrolIndex+1)%patrolRoute.length;g.routeWait=now+350}
+   else if(now>=(g.routeWait||0)){g.x+=(p.x-g.x)/d*(g.patrolSpeed||48)*dt;g.y+=(p.y-g.y)/d*(g.patrolSpeed||48)*dt}
+  }
  }
  for(const r of raiders){
   if(!r.alive)continue;
   let target=null,best=170;
   for(const g of gateGuards){if(g.hp<=0)continue;const d=Math.hypot(g.x-r.x,g.y-r.y);if(d<best){best=d;target=g}}
-  if(target){
-   if(best>31){const d=best||1;r.x+=(target.x-r.x)/d*r.speed*dt;r.y+=(target.y-r.y)/d*r.speed*dt}
-   else if(now>=r.attackAt){r.attackAt=now+1100;target.hp=Math.max(0,target.hp-r.damage);if(target.hp<=0){target.respawnAt=now+9000;showToast(target.name+' caiu em combate!')}}
+  if(target){if(best>31){const d=best||1;r.x+=(target.x-r.x)/d*r.speed*dt;r.y+=(target.y-r.y)/d*r.speed*dt}
+   else if(now>=r.attackAt){r.attackAt=now+1100;const armor=target.armor||0;target.hp=Math.max(0,target.hp-r.damage*(1-armor));if(target.hp<=0&&!target.respawnAt){target.respawnAt=now+9000;showToast(target.name+' caiu em combate!')}}
   }else{const d=Math.hypot(r.targetX-r.x,r.targetY-r.y);if(d>12){r.x+=(r.targetX-r.x)/d*r.speed*dt;r.y+=(r.targetY-r.y)/d*r.speed*dt}}
  }
  raiders=raiders.filter(r=>r.alive||now-(r.hit||0)<4000);
@@ -354,7 +419,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- drawMonsterCamp();drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);drawWildlife();for(const b of carcasses)if(!b.loaded&&!b.carried&&!b.inside)drawCarcass(b);drawCart();drawCollectors(now);drawLabWorkers(now);
+ drawMonsterCamp();drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP · '+(g.skills||[]).length+'/5',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);drawWildlife();for(const b of carcasses)if(!b.loaded&&!b.carried&&!b.inside)drawCarcass(b);drawCart();drawCollectors(now);drawLabWorkers(now);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
