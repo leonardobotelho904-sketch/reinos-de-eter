@@ -203,11 +203,18 @@ function startCartDelivery(){
  cart.moving=true;cart.targetX=lab.x+lab.w+35;cart.targetY=lab.y+lab.h+20;showToast('Levando a carroça até o laboratório...');
 }
 function processLabBodies(now,dt){
+ // Os ajudantes procuram automaticamente corpos caídos perto do laboratório.
  for(const w of labWorkers){
+  if(w.phase==='idle'){
+   const target=carcasses.filter(b=>!b.loaded&&!b.carried&&!b.inside&&!labWorkers.some(other=>other!==w&&other.bodyId===b.id)).sort((a,b)=>Math.hypot(a.x-w.x,a.y-w.y)-Math.hypot(b.x-w.x,b.y-w.y))[0];
+   if(target&&Math.hypot(target.x-lab.x,target.y-lab.y)<950){
+    w.phase='fetch';w.bodyId=target.id;w.targetX=target.x;w.targetY=target.y;w.t=now;target.claimed=true;
+   }
+  }
   if(w.phase==='fetch'){
    const dx=w.targetX-w.x,dy=w.targetY-w.y,d=Math.hypot(dx,dy);
    if(d>5){w.x+=dx/d*72*dt;w.y+=dy/d*72*dt}
-   else{w.phase='carry';w.t=now;w.x=lab.x+lab.w/2+(w.role==='researcher'?-20:20);w.y=lab.y+lab.h+5}
+   else{w.phase='carry';w.t=now;const body=carcasses.find(c=>c.id===w.bodyId);if(body){body.carried=true;body.claimed=true;w.x=body.x;w.y=body.y}}
   }else if(w.phase==='carry'){
    const b=carcasses.find(c=>c.id===w.bodyId);if(b){b.x=w.x;b.y=w.y+5}
    const tx=lab.x+lab.w/2+(w.role==='researcher'?-25:25),ty=lab.y+45;
