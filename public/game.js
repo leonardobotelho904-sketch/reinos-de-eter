@@ -17,27 +17,27 @@ let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/429
 const trees=Array.from({length:1050},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
 const rocks=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
 const houses=[
-{x:1280,y:965,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
-{x:1770,y:965,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
-{x:1290,y:1195,w:135,h:105,name:'Casa',color:'#936847'},
-{x:1800,y:1205,w:155,h:110,name:'Mercado',color:'#a17a4c',shop:'MERCADO',sign:'#547744'},
-{x:1510,y:1510,w:170,h:105,name:'Salão da Vila',color:'#76513f'},
-{x:1170,y:1430,w:145,h:112,name:'Botica',color:'#8b6848',shop:'BOTICA',sign:'#4b8060'},
-{x:1970,y:1430,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMazém',sign:'#80613c'},
-{x:1800,y:1585,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
+{x:1050,y:930,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
+{x:2050,y:930,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
+{x:1050,y:1450,w:135,h:105,name:'Casa',color:'#936847'},
+{x:2050,y:1450,w:155,h:110,name:'Mercado',color:'#a17a4c',shop:'MERCADO',sign:'#547744'},
+{x:1550,y:1950,w:170,h:105,name:'Salão da Vila',color:'#76513f'},
+{x:950,y:1950,w:145,h:112,name:'Botica',color:'#8b6848',shop:'BOTICA',sign:'#4b8060'},
+{x:2250,y:1950,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMazém',sign:'#80613c'},
+{x:1550,y:2450,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
 ];
 
 
-const villageFence={x:1120,y:820,w:1100,h:950,gateWidth:190};
+const villageFence={x:800,y:700,w:2300,h:2050,gateWidth:220};
 const gateGuards=[
- {x:1620,y:865,name:'Guarda Norte 1',dir:'down',talk:'O portão norte está protegido.'},
- {x:1720,y:865,name:'Guarda Norte 2',dir:'down',talk:'Fique atento aos Raiders que vêm da floresta.'},
- {x:1620,y:1725,name:'Guarda Sul 1',dir:'up',talk:'Estamos vigiando a estrada sul.'},
- {x:1720,y:1725,name:'Guarda Sul 2',dir:'up',talk:'Nenhum invasor passará por aqui.'},
- {x:1165,y:1250,name:'Guarda Oeste 1',dir:'right',talk:'O portão oeste está sob vigilância.'},
- {x:1165,y:1340,name:'Guarda Oeste 2',dir:'right',talk:'Avise se avistar Raiders.'},
- {x:2175,y:1250,name:'Guarda Leste 1',dir:'left',talk:'Estamos protegendo a entrada leste.'},
- {x:2175,y:1340,name:'Guarda Leste 2',dir:'left',talk:'A vila está segura enquanto estivermos aqui.'}
+ {x:1880,y:745,name:'Guarda Norte 1',dir:'down',talk:'O portão norte está protegido.'},
+ {x:1990,y:745,name:'Guarda Norte 2',dir:'down',talk:'Fique atento aos Raiders que vêm da floresta.'},
+ {x:1880,y:2705,name:'Guarda Sul 1',dir:'up',talk:'Estamos vigiando a estrada sul.'},
+ {x:1990,y:2705,name:'Guarda Sul 2',dir:'up',talk:'Nenhum invasor passará por aqui.'},
+ {x:815,y:1620,name:'Guarda Oeste 1',dir:'right',talk:'O portão oeste está sob vigilância.'},
+ {x:815,y:1730,name:'Guarda Oeste 2',dir:'right',talk:'Avise se avistar Raiders.'},
+ {x:3085,y:1620,name:'Guarda Leste 1',dir:'left',talk:'Estamos protegendo a entrada leste.'},
+ {x:3085,y:1730,name:'Guarda Leste 2',dir:'left',talk:'A vila está segura enquanto estivermos aqui.'}
 ];
 function drawFence(){
  const f=villageFence,L=f.x-camera.x,T=f.y-camera.y,R=L+f.w,B=T+f.h,cx=f.x+f.w/2,cy=f.y+f.h/2,g=f.gateWidth/2;
@@ -347,7 +347,7 @@ function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();f
 function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35';ctx.beginPath();ctx.ellipse(x,y,l.rx+13,l.ry+13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#397e9a';ctx.beginPath();ctx.ellipse(x,y,l.rx,l.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#75b5c0';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#a5d3d2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x-30,y-15,l.rx*.48,l.ry*.35,-.2,0,Math.PI*2);ctx.stroke()}
 function drawHouse(h){const x=h.x-camera.x,y=h.y-camera.y;
  const sprite=buildingSprites[h.name];
- if(sprite&&sprite.complete&&sprite.naturalWidth>0){const dw=Math.round(h.w*1.12),dh=Math.round(h.h*1.16);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,x+(h.w-dw)/2,y+h.h-dh+12,dw,dh);ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-15);return;}ctx.fillStyle='#30271e';ctx.fillRect(x-7,y+h.h-3,h.w+14,17);ctx.fillStyle='#d5c09a';ctx.fillRect(x,y+25,h.w,h.h-25);ctx.fillStyle=h.color;ctx.beginPath();ctx.moveTo(x-12,y+29);ctx.lineTo(x+h.w/2,y-35);ctx.lineTo(x+h.w+12,y+29);ctx.closePath();ctx.fill();if(h.shop){const awnY=y+31;ctx.fillStyle=h.sign;ctx.fillRect(x+7,awnY,h.w-14,17);const stripeW=(h.w-14)/6;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#f0d8a6':'#f7eee0';ctx.fillRect(x+7+i*stripeW,awnY,stripeW-1,17)}ctx.fillStyle=h.sign;ctx.fillRect(x+12,y+53,h.w-24,22);ctx.strokeStyle='#e6cf9d';ctx.lineWidth=2;ctx.strokeRect(x+12,y+53,h.w-24,22);ctx.fillStyle='#fff1cf';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(h.shop.toUpperCase(),x+h.w/2,y+68);ctx.fillStyle='#49372b';ctx.fillRect(x+h.w*.40,y+h.h-42,h.w*.20,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+17,y+82,20,21);ctx.fillRect(x+h.w-37,y+82,20,21);ctx.fillStyle='#6c5138';ctx.fillRect(x+4,y+24,h.w-8,7)}else{ctx.fillStyle='#50372c';ctx.fillRect(x+h.w*.42,y+h.h-42,h.w*.18,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+18,y+48,25,23);ctx.fillRect(x+h.w-43,y+48,25,23)}ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-43)}
+ if(sprite&&sprite.complete&&sprite.naturalWidth>0){const dw=Math.round(h.w*.88),dh=Math.round(h.h*.90);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,x+(h.w-dw)/2,y+h.h-dh+12,dw,dh);ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-15);return;}ctx.fillStyle='#30271e';ctx.fillRect(x-7,y+h.h-3,h.w+14,17);ctx.fillStyle='#d5c09a';ctx.fillRect(x,y+25,h.w,h.h-25);ctx.fillStyle=h.color;ctx.beginPath();ctx.moveTo(x-12,y+29);ctx.lineTo(x+h.w/2,y-35);ctx.lineTo(x+h.w+12,y+29);ctx.closePath();ctx.fill();if(h.shop){const awnY=y+31;ctx.fillStyle=h.sign;ctx.fillRect(x+7,awnY,h.w-14,17);const stripeW=(h.w-14)/6;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#f0d8a6':'#f7eee0';ctx.fillRect(x+7+i*stripeW,awnY,stripeW-1,17)}ctx.fillStyle=h.sign;ctx.fillRect(x+12,y+53,h.w-24,22);ctx.strokeStyle='#e6cf9d';ctx.lineWidth=2;ctx.strokeRect(x+12,y+53,h.w-24,22);ctx.fillStyle='#fff1cf';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(h.shop.toUpperCase(),x+h.w/2,y+68);ctx.fillStyle='#49372b';ctx.fillRect(x+h.w*.40,y+h.h-42,h.w*.20,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+17,y+82,20,21);ctx.fillRect(x+h.w-37,y+82,20,21);ctx.fillStyle='#6c5138';ctx.fillRect(x+4,y+24,h.w-8,7)}else{ctx.fillStyle='#50372c';ctx.fillRect(x+h.w*.42,y+h.h-42,h.w*.18,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+18,y+48,25,23);ctx.fillRect(x+h.w-43,y+48,25,23)}ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-43)}
 function drawGuard(g){const x=g.x-camera.x,y=g.y-camera.y;ctx.fillStyle='#283b30';ctx.fillRect(x-10,y+10,20,5);ctx.fillStyle='#c2a05a';ctx.fillRect(x-9,y-13,18,24);ctx.fillStyle='#d6b18b';ctx.fillRect(x-7,y-22,14,11);ctx.fillStyle='#526b7a';ctx.fillRect(x-9,y-25,18,6);ctx.fillStyle='#e9e0c8';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(g.name,x,y-31);ctx.fillStyle='#f2d37b';ctx.font='15px system-ui';ctx.fillText('!',x+15,y-23)}
 function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(let y=0;y<VIEW.h;y+=32)for(let x=0;x<VIEW.w;x+=32){const wx=Math.floor((x+camera.x)/32),wy=Math.floor((y+camera.y)/32);if((wx*17+wy*31)%7===0){ctx.fillStyle='#52864d';ctx.fillRect(x+7,y+9,3,3)}}drawPath();for(const l of lakes)drawLake(l);
  // Ponte de madeira sobre o riacho do sul
@@ -363,14 +363,14 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const sprite=blueSprites[spriteName];
  if(sprite&&sprite.complete&&sprite.naturalWidth>=512&&sprite.naturalHeight>=128){
    const frame=spriteName==='parado'?Math.floor(now/280)%4:Math.min(3,Math.floor((now%320)/80));
-   ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,frame*128,0,128,128,x-60,y-80,120,120);
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,frame*128,0,128,128,x-42,y-56,84,84);
  }else{
    ctx.fillStyle='#17231a';ctx.fillRect(x-11,y+10,22,5);
    ctx.fillStyle=player.className==='Guardião'?'#b58b48':player.className==='Druida'?'#4b9b69':player.className==='Rastreador'?'#c49b45':'#168de0';ctx.fillRect(x-9,y-13,18,25);
    ctx.fillStyle='#e7bd8b';ctx.fillRect(x-7,y-22,14,12);ctx.fillStyle='#33251f';ctx.fillRect(x-8,y-24,16,5);
  }
- drawPlayerCarry(now,x,y);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-94);
- if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,54,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
+ drawPlayerCarry(now,x,y);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-68);
+ if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,38,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
 function drawMini(){mctx.fillStyle='#244b34';mctx.fillRect(0,0,mini.width,mini.height);mctx.fillStyle='#806544';mctx.fillRect(0,mini.height*.52-2,mini.width,4);for(const l of lakes){mctx.fillStyle='#4389a4';mctx.beginPath();mctx.ellipse(l.x/W*mini.width,l.y/H*mini.height,l.rx/W*mini.width,l.ry/H*mini.height,0,0,Math.PI*2);mctx.fill()}mctx.strokeStyle='#c49a64';mctx.lineWidth=2;mctx.strokeRect(villageFence.x/W*mini.width,villageFence.y/H*mini.height,villageFence.w/W*mini.width,villageFence.h/H*mini.height);mctx.fillStyle='#d6b47a';for(const h of houses)mctx.fillRect(h.x/W*mini.width-3,h.y/H*mini.height-3,6,6);mctx.fillStyle='#fff';mctx.fillRect(player.x/W*mini.width-3,player.y/H*mini.height-3,6,6);mctx.strokeStyle='#fff';mctx.strokeRect(camera.x/W*mini.width,camera.y/H*mini.height,VIEW.w/W*mini.width,VIEW.h/H*mini.height)}
 function continueAfterDeath(){if(!deathAt||!player)return;player.carrying=null;deathAt=0;player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;camera.x=player.x-VIEW.w/2;camera.y=player.y-VIEW.h/2;keys.clear();updateHud();showToast('Você renasceu na Vila de Éter.');save()}
 canvas.addEventListener('pointerdown',e=>{if(!deathAt)return;const r=canvas.getBoundingClientRect(),sx=canvas.width/r.width,sy=canvas.height/r.height,px=(VIEW.w-430)/2,py=(VIEW.h-190)/2,bx=px+115,by=py+128;if((e.clientX-r.left)*sx>=bx&&(e.clientX-r.left)*sx<=bx+200&&(e.clientY-r.top)*sy>=by&&(e.clientY-r.top)*sy<=by+46)continueAfterDeath()});
