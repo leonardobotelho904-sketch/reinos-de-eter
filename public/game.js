@@ -1,173 +1,30 @@
-(() => {
-  // Configure a URL do servidor multiplayer em public/config.js.
-  // Exemplo: window.GAME_SERVER_URL = "https://seu-servidor.up.railway.app";
-  const serverUrl = window.GAME_SERVER_URL || window.location.origin;
-  const socket = io(serverUrl, { transports: ["websocket", "polling"] });
-  const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
-  const loginPanel = document.getElementById("login-panel");
-  const gamePanel = document.getElementById("game-panel");
-  const connection = document.getElementById("connection");
-  const loginError = document.getElementById("login-error");
-  const onlineCount = document.getElementById("online-count");
-
-  const VIEW = { w: canvas.width, h: canvas.height };
-  let world = { width: 2400, height: 1800 };
-  let me = null;
-  const players = new Map();
-  const keys = new Set();
-  let lastSent = 0;
-  let lastAttack = 0;
-  let attackFlash = 0;
-  let camera = { x: 0, y: 0 };
-
-  // Decorative map details are generated consistently on every browser.
-  const trees = [];
-  let seed = 8123;
-  function rand(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
-  for(let i=0;i<150;i++){
-    trees.push({x:70+rand()*(world.width-140),y:70+rand()*(world.height-140),r:15+rand()*10});
-  }
-  const rocks = [];
-  for(let i=0;i<45;i++) rocks.push({x:80+rand()*(world.width-160),y:80+rand()*(world.height-160)});
-
-  socket.on("connect", () => { connection.textContent="Conectado ao servidor"; connection.classList.add("online"); });
-  socket.on("disconnect", () => { connection.textContent="Conexão perdida"; connection.classList.remove("online"); });
-  socket.on("world:init", data => {
-    world=data.world;
-    data.players.forEach(p=>players.set(p.id,p));
-    updateCount(data.players.length);
-  });
-  socket.on("join:error", msg => { loginError.textContent=msg; });
-  socket.on("player:joined", p => {
-    me=p; players.set(p.id,p);
-    loginPanel.classList.add("hidden"); gamePanel.classList.remove("hidden");
-    document.getElementById("hero-name").textContent=p.name;
-    document.getElementById("hero-class").textContent=p.className;
-    requestAnimationFrame(loop);
-  });
-  socket.on("player:new", p => { players.set(p.id,p); addChat(`${p.name} entrou no mundo.`); });
-  socket.on("player:moved", data => {
-    const p=players.get(data.id); if(p) Object.assign(p,data);
-  });
-  socket.on("player:left", id => {
-    const p=players.get(id); if(p) addChat(`${p.name} saiu do mundo.`);
-    players.delete(id);
-  });
-  socket.on("world:count", updateCount);
-  socket.on("chat:message", m => addChat(`${m.name}: ${m.text}`));
-  socket.on("player:attacked", data => {
-    const p=players.get(data.id); if(p) p.attackUntil=performance.now()+180;
-  });
-
-  function updateCount(n){ onlineCount.textContent=`${n} / 10 jogadores`; }
-  function addChat(text){
-    const log=document.getElementById("chat-log");
-    const p=document.createElement("p"); p.textContent=text; log.appendChild(p); log.scrollTop=log.scrollHeight;
-  }
-
-  document.getElementById("join-button").addEventListener("click",()=>{
-    const name=document.getElementById("player-name").value.trim()||"Aventureiro";
-    const className=document.getElementById("player-class").value;
-    loginError.textContent="";
-    socket.emit("player:join",{name,className});
-  });
-
-  window.addEventListener("keydown",e=>{
-    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
-    keys.add(e.key.toLowerCase()===" "?" ":e.key);
-    if(e.key===" " && me) attack();
-  });
-  window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()===" "?" ":e.key));
-
-  document.querySelectorAll("[data-key]").forEach(btn=>{
-    const key=btn.dataset.key;
-    btn.addEventListener("pointerdown",e=>{e.preventDefault();keys.add(key);});
-    ["pointerup","pointerleave","pointercancel"].forEach(type=>btn.addEventListener(type,()=>keys.delete(key)));
-  });
-  document.getElementById("mobile-attack").addEventListener("click",attack);
-
-  function attack(){
-    const now=performance.now();
-    if(now-lastAttack<450)return;
-    lastAttack=now; attackFlash=160; socket.emit("player:attack");
-  }
-
-  document.getElementById("chat-form").addEventListener("submit",e=>{
-    e.preventDefault();
-    const input=document.getElementById("chat-input");
-    if(input.value.trim()) socket.emit("player:chat",input.value.trim());
-    input.value="";
-  });
-
-  function loop(now){
-    if(!me)return;
-    const dt=Math.min((now-(loop.last||now))/1000,0.04); loop.last=now;
-    let dx=0,dy=0,dir=me.direction||"down";
-    if(keys.has("a")||keys.has("ArrowLeft")){dx--;dir="left";}
-    if(keys.has("d")||keys.has("ArrowRight")){dx++;dir="right";}
-    if(keys.has("w")||keys.has("ArrowUp")){dy--;dir="up";}
-    if(keys.has("s")||keys.has("ArrowDown")){dy++;dir="down";}
-    const len=Math.hypot(dx,dy)||1;
-    me.x=Math.max(24,Math.min(world.width-24,me.x+dx/len*190*dt));
-    me.y=Math.max(24,Math.min(world.height-24,me.y+dy/len*190*dt));
-    me.direction=dir;
-
-    if(now-lastSent>50 && (dx||dy)){
-      socket.emit("player:move",{x:me.x,y:me.y,direction:dir});lastSent=now;
-    }
-    if(attackFlash>0)attackFlash-=dt*1000;
-    camera.x=Math.max(0,Math.min(world.width-VIEW.w,me.x-VIEW.w/2));
-    camera.y=Math.max(0,Math.min(world.height-VIEW.h,me.y-VIEW.h/2));
-    draw(now);
-    requestAnimationFrame(loop);
-  }
-
-  function draw(now){
-    ctx.fillStyle="#477d48";ctx.fillRect(0,0,VIEW.w,VIEW.h);
-    // Grass pixel texture
-    for(let y=0;y<VIEW.h;y+=32)for(let x=0;x<VIEW.w;x+=32){
-      const wx=Math.floor((x+camera.x)/32),wy=Math.floor((y+camera.y)/32);
-      if((wx*17+wy*31)%7===0){ctx.fillStyle="#52864d";ctx.fillRect(x+7,y+9,3,3);}
-    }
-    // Dirt path
-    ctx.fillStyle="#92764c";
-    ctx.fillRect(0,VIEW.h*0.58-camera.y%VIEW.h,VIEW.w,38);
-    // Trees and rocks
-    for(const t of trees){
-      const x=t.x-camera.x,y=t.y-camera.y;
-      if(x<-40||y<-50||x>VIEW.w+40||y>VIEW.h+50)continue;
-      ctx.fillStyle="#493a2b";ctx.fillRect(x-5,y+5,10,18);
-      ctx.fillStyle="#245535";ctx.fillRect(x-t.r,y-t.r/2,t.r*2,t.r*1.5);
-      ctx.fillStyle="#347344";ctx.fillRect(x-t.r+5,y-t.r/2+4,t.r*2-10,t.r);
-    }
-    for(const r of rocks){
-      const x=r.x-camera.x,y=r.y-camera.y;
-      if(x<0||y<0||x>VIEW.w||y>VIEW.h)continue;
-      ctx.fillStyle="#777d78";ctx.fillRect(x-7,y-6,15,12);
-      ctx.fillStyle="#a2aaa1";ctx.fillRect(x-4,y-5,6,3);
-    }
-    // Players
-    for(const p of players.values()){
-      const x=p.x-camera.x,y=p.y-camera.y;
-      if(x<-40||y<-50||x>VIEW.w+40||y>VIEW.h+50)continue;
-      ctx.fillStyle="#17231a";ctx.fillRect(x-11,y+9,22,5);
-      ctx.fillStyle=p.color||"#65a9e8";ctx.fillRect(x-9,y-13,18,25);
-      ctx.fillStyle="#e7bd8b";ctx.fillRect(x-7,y-22,14,12);
-      ctx.fillStyle="#33251f";ctx.fillRect(x-8,y-24,16,5);
-      if(p.id===me.id){ctx.strokeStyle="#f5df8b";ctx.lineWidth=2;ctx.strokeRect(x-12,y-26,24,40);}
-      if(p.attackUntil>now){ctx.strokeStyle="#fff1a8";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);ctx.stroke();}
-      ctx.fillStyle="#fff";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(p.name,x,y-32);
-      ctx.fillStyle="#d9c48b";ctx.font="10px system-ui";ctx.fillText(p.className,x,y+27);
-    }
-    if(attackFlash>0){
-      const x=me.x-camera.x,y=me.y-camera.y;
-      ctx.strokeStyle="#fff0a0";ctx.lineWidth=5;ctx.beginPath();
-      const angles={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0};
-      ctx.arc(x,y,34,angles[me.direction]-0.8,angles[me.direction]+0.8);ctx.stroke();
-    }
-    ctx.fillStyle="#15241bcc";ctx.fillRect(12,12,190,42);
-    ctx.fillStyle="#f1e6c5";ctx.font="14px system-ui";ctx.textAlign="left";
-    ctx.fillText("REINOS DE ÉTER",22,30);ctx.font="11px system-ui";ctx.fillText("Mundo compartilhado",22,46);
-  }
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
+const W=2400,H=1800,VIEW={w:canvas.width,h:canvas.height},SAVE='reinos-eter-solo-v1';
+let player=null, mobs=[], keys=new Set(), camera={x:0,y:0}, last=0, attackUntil=0, toastTimer=0, running=false;
+let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const trees=Array.from({length:190},()=>({x:40+rand()*(W-80),y:40+rand()*(H-80),s:13+rand()*13}));
+const rocks=Array.from({length:65},()=>({x:40+rand()*(W-80),y:40+rand()*(H-80),s:5+rand()*8}));
+function makeMobs(){mobs=[];for(let i=0;i<22;i++){const a=rand()*Math.PI*2,d=170+rand()*900;mobs.push({id:i,x:W/2+Math.cos(a)*d,y:H/2+Math.sin(a)*d,hp:30,maxHp:30,dir:rand()*6.28,walk:rand()*5,alive:true,hit:0})}}
+function statsFor(c){return ({'Guardião':{maxHp:140,damage:18,speed:175},'Arcanista':{maxHp:90,damage:27,speed:185},'Rastreador':{maxHp:105,damage:22,speed:215},'Druida':{maxHp:120,damage:20,speed:185}})[c]||{maxHp:100,damage:20,speed:180}}
+function start(){const name=$('player-name').value.trim().slice(0,16)||'Aventureiro',cls=$('player-class').value,s=statsFor(cls);let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE)||'null')}catch{}
+ player={name,className:cls,x:W/2,y:H/2,direction:'down',hp:s.maxHp,maxHp:s.maxHp,damage:s.damage,speed:s.speed,xp:0,level:1,gold:0};if(saved&&saved.className===cls){player={...player,...saved,name};player.maxHp=s.maxHp;player.damage=s.damage;player.speed=s.speed;player.hp=Math.min(player.hp,player.maxHp)}
+ $('login-panel').classList.add('hidden');$('game-panel').classList.remove('hidden');$('hero-name').textContent=player.name;$('hero-class').textContent=player.className+' · Nível '+player.level;makeMobs();updateHud();running=true;last=performance.now();requestAnimationFrame(loop)}
+function save(){if(!player)return;try{localStorage.setItem(SAVE,JSON.stringify(player));showToast('Progresso salvo!')}catch{showToast('Não foi possível salvar neste aparelho.')}}
+function showToast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1600)}
+function updateHud(){$('hp-label').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('hp-fill').style.width=(player.hp/player.maxHp*100)+'%';const need=player.level*30;$('xp-label').textContent=player.xp+' / '+need+' XP';$('xp-fill').style.width=(player.xp/need*100)+'%';$('gold-label').textContent=player.gold;$('level-label').textContent='Nível '+player.level;$('hero-class').textContent=player.className+' · Nível '+player.level}
+function attack(){if(!player||!running||performance.now()<attackUntil)return;attackUntil=performance.now()+360;const dir={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.direction],px=player.x,py=player.y;
+ for(const m of mobs){if(!m.alive)continue;const dx=m.x-px,dy=m.y-py,dist=Math.hypot(dx,dy);if(dist<72&&(dx*dir[0]+dy*dir[1])>-18){m.hp-=player.damage;m.hit=performance.now()+180;if(m.hp<=0){m.alive=false;player.xp+=12;player.gold+=3+Math.floor(rand()*5);showToast('Slime derrotado! +12 XP');const need=player.level*30;if(player.xp>=need){player.xp-=need;player.level++;player.maxHp+=10;player.hp=player.maxHp;player.damage+=3;showToast('Nível '+player.level+' alcançado!')}updateHud();save()}}}}
+function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;let dx=0,dy=0;if(keys.has('a')||keys.has('ArrowLeft')){dx--;player.direction='left'}if(keys.has('d')||keys.has('ArrowRight')){dx++;player.direction='right'}if(keys.has('w')||keys.has('ArrowUp')){dy--;player.direction='up'}if(keys.has('s')||keys.has('ArrowDown')){dy++;player.direction='down'}const len=Math.hypot(dx,dy)||1;player.x=Math.max(24,Math.min(W-24,player.x+dx/len*player.speed*dt));player.y=Math.max(24,Math.min(H-24,player.y+dy/len*player.speed*dt));
+ for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<230){const d=dist||1;m.x+=(player.x-m.x)/d*55*dt;m.y+=(player.y-m.y)/d*55*dt;if(dist<27&&now>(m.nextHit||0)){m.nextHit=now+950;player.hp=Math.max(0,player.hp-5);updateHud();if(player.hp<=0){player.hp=player.maxHp;player.x=W/2;player.y=H/2;showToast('Você foi levado de volta ao início!');save()}}}else{m.walk+=dt;if(rand()<.018)m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*18*dt;m.y+=Math.sin(m.dir)*18*dt}}
+ camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);requestAnimationFrame(loop)}
+function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(let y=0;y<VIEW.h;y+=32)for(let x=0;x<VIEW.w;x+=32){const wx=Math.floor((x+camera.x)/32),wy=Math.floor((y+camera.y)/32);if((wx*17+wy*31)%7===0){ctx.fillStyle='#52864d';ctx.fillRect(x+7,y+9,3,3)}}
+ // caminho central sinuoso
+ ctx.strokeStyle='#92764c';ctx.lineWidth=48;ctx.beginPath();for(let x=0;x<=W;x+=80){const y=H*.53+Math.sin(x/260)*90;if(x===0)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#ad9060';ctx.lineWidth=3;ctx.stroke();
+ for(const r of rocks){let x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
+ for(const t of trees){let x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
+ for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
+ const x=player.x-camera.x,y=player.y-camera.y;ctx.fillStyle='#17231a';ctx.fillRect(x-11,y+10,22,5);ctx.fillStyle=player.className==='Arcanista'?'#806bd1':player.className==='Rastreador'?'#c49b45':player.className==='Druida'?'#4b9b69':'#65a9e8';ctx.fillRect(x-9,y-13,18,25);ctx.fillStyle='#e7bd8b';ctx.fillRect(x-7,y-22,14,12);ctx.fillStyle='#33251f';ctx.fillRect(x-8,y-24,16,5);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-31);if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,43,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Floresta inicial',22,44)}
+$('join-button').addEventListener('click',start);$('save-button').addEventListener('click',save);$('mobile-attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key===' '?' ':e.key);if(e.key===' ')attack()});window.addEventListener('keyup',e=>keys.delete(e.key===' '?' ':e.key));document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k);b.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>keys.delete(k)))});window.addEventListener('beforeunload',()=>{if(player)try{localStorage.setItem(SAVE,JSON.stringify(player))}catch{}});
 })();

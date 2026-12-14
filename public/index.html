@@ -3,59 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>Reinos de Éter — RPG Online</title>
+  <meta name="theme-color" content="#14231b">
+  <title>Reinos de Éter — Aventura Solo</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main id="game-shell">
-    <header class="topbar">
-      <div class="brand">REINOS DE ÉTER <span>ONLINE</span></div>
-      <div id="connection" class="connection">Conectando...</div>
-      <div id="online-count">0 / 10 jogadores</div>
-    </header>
-
+    <header class="topbar"><div class="brand">REINOS DE ÉTER <span>AVENTURA</span></div><div class="connection">Modo solo</div></header>
     <section id="login-panel" class="panel">
-      <h1>Entre no mundo</h1>
-      <p>Crie seu aventureiro. Este é o primeiro protótipo multiplayer.</p>
-      <label>Nome do personagem
-        <input id="player-name" maxlength="16" placeholder="Seu nome" value="Aventureiro">
-      </label>
-      <label>Classe inicial
-        <select id="player-class">
-          <option value="Guardião">Guardião — defesa e força</option>
-          <option value="Arcanista">Arcanista — magia e energia</option>
-          <option value="Rastreador">Rastreador — agilidade e precisão</option>
-          <option value="Druida">Druida — natureza e cura</option>
-        </select>
-      </label>
-      <button id="join-button">Entrar no mundo</button>
-      <p id="login-error" class="error"></p>
+      <h1>Entre no mundo</h1><p>Crie seu aventureiro e explore o primeiro reino.</p>
+      <label>Nome do personagem<input id="player-name" maxlength="16" placeholder="Seu nome" value="Aventureiro"></label>
+      <label>Classe inicial<select id="player-class"><option value="Guardião">Guardião — mais vida e força</option><option value="Arcanista">Arcanista — magia e equilíbrio</option><option value="Rastreador">Rastreador — agilidade e precisão</option><option value="Druida">Druida — resistência e cura</option></select></label>
+      <button id="join-button">Entrar no mundo</button><p id="login-error" class="error"></p>
+      <p class="small-note">Seu progresso fica salvo neste aparelho.</p>
     </section>
-
     <section id="game-panel" class="hidden">
       <div class="hud">
-        <div><strong id="hero-name">Aventureiro</strong><small id="hero-class">Viajante</small></div>
-        <div class="health"><span id="hp-label">100 / 100 HP</span><div><i></i></div></div>
-        <div class="hint">WASD / setas: mover · Espaço: atacar</div>
+        <div class="hero-info"><strong id="hero-name">Aventureiro</strong><small id="hero-class">Guardião · Nível 1</small></div>
+        <div class="stats"><div class="bar-label"><span>VIDA</span><span id="hp-label">100 / 100</span></div><div class="bar hp"><i id="hp-fill"></i></div><div class="bar-label"><span>EXPERIÊNCIA</span><span id="xp-label">0 / 30 XP</span></div><div class="bar xp"><i id="xp-fill"></i></div></div>
+        <div class="currency"><span>◆ <b id="gold-label">0</b> ouro</span><span>⚔ <b id="level-label">Nível 1</b></span></div>
       </div>
-      <div class="game-wrap">
-        <canvas id="game" width="960" height="600"></canvas>
-      </div>
-      <div class="mobile-controls">
-        <div class="dpad">
-          <button data-key="ArrowUp">▲</button>
-          <div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div>
-        </div>
-        <button id="mobile-attack" class="attack-button">ATACAR</button>
-      </div>
-      <div class="chat">
-        <div id="chat-log" aria-live="polite"><p>Bem-vindo a Reinos de Éter!</p></div>
-        <form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Enviar mensagem..."><button>Enviar</button></form>
-      </div>
+      <div class="game-wrap"><canvas id="game" width="960" height="600" aria-label="Mapa do jogo"></canvas><div id="toast" class="toast"></div></div>
+      <div class="mobile-controls"><div class="dpad"><button data-key="ArrowUp">▲</button><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div></div><button id="mobile-attack" class="attack-button">ATACAR</button></div>
+      <div class="bottom-info"><span>WASD / setas: mover</span><span>Espaço: atacar</span><span>Derrote os slimes para ganhar XP e ouro</span><button id="save-button">Salvar</button></div>
     </section>
-    <footer>Protótipo inicial · Mundo compartilhado · Limite de 10 jogadores</footer>
+    <footer>Protótipo solo · Reinos de Éter</footer>
   </main>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="config.js"></script>\n  <script src="game.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>
