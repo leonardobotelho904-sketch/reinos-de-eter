@@ -13,11 +13,14 @@ let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/429
 const trees=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
 const rocks=Array.from({length:100},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
 const houses=[
-{x:1450,y:1030,w:150,h:110,name:'Taverna',color:'#9c6743'},
-{x:1660,y:1010,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542'},
+{x:1450,y:1030,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
+{x:1660,y:1010,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
 {x:1430,y:1250,w:135,h:105,name:'Casa',color:'#936847'},
-{x:1690,y:1260,w:155,h:110,name:'Mercado',color:'#a17a4c'},
-{x:1535,y:1445,w:170,h:105,name:'Salão da Vila',color:'#76513f'}
+{x:1690,y:1260,w:155,h:110,name:'Mercado',color:'#a17a4c',shop:'MERCADO',sign:'#547744'},
+{x:1535,y:1445,w:170,h:105,name:'Salão da Vila',color:'#76513f'},
+{x:1240,y:1320,w:145,h:112,name:'Botica',color:'#8b6848',shop:'BOTICA',sign:'#4b8060'},
+{x:1935,y:1335,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMazém',sign:'#80613c'},
+{x:1790,y:1515,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
 ];
 const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
@@ -41,7 +44,7 @@ function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);las
  camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop)}
 function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();for(let x=0;x<=W;x+=70){const y=H*.52+Math.sin(x/300)*105;if(!x)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#b39465';ctx.lineWidth=3;ctx.stroke()}
 function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35';ctx.beginPath();ctx.ellipse(x,y,l.rx+13,l.ry+13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#397e9a';ctx.beginPath();ctx.ellipse(x,y,l.rx,l.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#75b5c0';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#a5d3d2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x-30,y-15,l.rx*.48,l.ry*.35,-.2,0,Math.PI*2);ctx.stroke()}
-function drawHouse(h){const x=h.x-camera.x,y=h.y-camera.y;ctx.fillStyle='#30271e';ctx.fillRect(x-7,y+h.h-3,h.w+14,17);ctx.fillStyle='#d5c09a';ctx.fillRect(x,y+25,h.w,h.h-25);ctx.fillStyle=h.color;ctx.beginPath();ctx.moveTo(x-12,y+29);ctx.lineTo(x+h.w/2,y-35);ctx.lineTo(x+h.w+12,y+29);ctx.closePath();ctx.fill();ctx.fillStyle='#50372c';ctx.fillRect(x+h.w*.42,y+h.h-42,h.w*.18,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+18,y+48,25,23);ctx.fillRect(x+h.w-43,y+48,25,23);ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-43)}
+function drawHouse(h){const x=h.x-camera.x,y=h.y-camera.y;ctx.fillStyle='#30271e';ctx.fillRect(x-7,y+h.h-3,h.w+14,17);ctx.fillStyle='#d5c09a';ctx.fillRect(x,y+25,h.w,h.h-25);ctx.fillStyle=h.color;ctx.beginPath();ctx.moveTo(x-12,y+29);ctx.lineTo(x+h.w/2,y-35);ctx.lineTo(x+h.w+12,y+29);ctx.closePath();ctx.fill();if(h.shop){const awnY=y+31;ctx.fillStyle=h.sign;ctx.fillRect(x+7,awnY,h.w-14,17);const stripeW=(h.w-14)/6;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#f0d8a6':'#f7eee0';ctx.fillRect(x+7+i*stripeW,awnY,stripeW-1,17)}ctx.fillStyle=h.sign;ctx.fillRect(x+12,y+53,h.w-24,22);ctx.strokeStyle='#e6cf9d';ctx.lineWidth=2;ctx.strokeRect(x+12,y+53,h.w-24,22);ctx.fillStyle='#fff1cf';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(h.shop.toUpperCase(),x+h.w/2,y+68);ctx.fillStyle='#49372b';ctx.fillRect(x+h.w*.40,y+h.h-42,h.w*.20,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+17,y+82,20,21);ctx.fillRect(x+h.w-37,y+82,20,21);ctx.fillStyle='#6c5138';ctx.fillRect(x+4,y+24,h.w-8,7)}else{ctx.fillStyle='#50372c';ctx.fillRect(x+h.w*.42,y+h.h-42,h.w*.18,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+18,y+48,25,23);ctx.fillRect(x+h.w-43,y+48,25,23)}ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-43)}
 function drawGuard(g){const x=g.x-camera.x,y=g.y-camera.y;ctx.fillStyle='#283b30';ctx.fillRect(x-10,y+10,20,5);ctx.fillStyle='#c2a05a';ctx.fillRect(x-9,y-13,18,24);ctx.fillStyle='#d6b18b';ctx.fillRect(x-7,y-22,14,11);ctx.fillStyle='#526b7a';ctx.fillRect(x-9,y-25,18,6);ctx.fillStyle='#e9e0c8';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(g.name,x,y-31);ctx.fillStyle='#f2d37b';ctx.font='15px system-ui';ctx.fillText('!',x+15,y-23)}
 function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(let y=0;y<VIEW.h;y+=32)for(let x=0;x<VIEW.w;x+=32){const wx=Math.floor((x+camera.x)/32),wy=Math.floor((y+camera.y)/32);if((wx*17+wy*31)%7===0){ctx.fillStyle='#52864d';ctx.fillRect(x+7,y+9,3,3)}}drawPath();for(const l of lakes)drawLake(l);
  // Ponte de madeira sobre o riacho do sul
