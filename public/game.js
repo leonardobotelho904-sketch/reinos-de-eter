@@ -119,15 +119,16 @@ function drawRaiders(now){
 
 /* Fauna, aldeia dos monstros, laboratório e transporte de carcaças */
 const lab={x:1240,y:1480,w:180,h:125,name:'Laboratório de Anatomia',color:'#74634b',shop:'LABORATÓRIO',sign:'#526b58'};
-houses.push(lab);
+const vault={x:1985,y:1510,w:150,h:108,name:'Cofre da Vila',color:'#8b7650',shop:'COFRE',sign:'#80613c'};
+houses.push(lab,vault);
 const wildTypes={
  slime:{label:'Slime',hp:34,damage:5,speed:25,xp:12,gold:2,loot:[['Gel',2],['Essência',1]],color:'#70c96b'},raider:{label:'Raider',hp:65,damage:6,speed:24,xp:18,gold:4,loot:[['Couro',1],['Ossos',2],['Fragmento de equipamento',1]],color:'#80513b'},wolf:{label:'Lobo',hp:48,damage:8,speed:48,xp:16,gold:3,loot:[['Pele de lobo',2],['Presa',1],['Couro',1]],color:'#92969a'},
  boar:{label:'Javali',hp:72,damage:12,speed:34,xp:22,gold:5,loot:[['Presa de javali',2],['Carne',2],['Couro grosso',1]],color:'#936044'},
  bear:{label:'Urso',hp:125,damage:18,speed:27,xp:38,gold:9,loot:[['Pele grossa',2],['Garra de urso',2],['Carne',3]],color:'#76513d'}
 };
-let wildlife=[],carcasses=[],cart={x:1460,y:1545,w:66,h:42,bodies:[],moving:false},labWorkers=[
- {x:1280,y:1450,name:'Pesquisador',role:'researcher',phase:'idle',t:0},
- {x:1360,y:1450,name:'Anatomista',role:'anatomist',phase:'idle',t:0}
+let wildlife=[],carcasses=[],labLog=[],vaultStock={},cart={x:1460,y:1545,w:66,h:42,bodies:[],moving:false},labWorkers=[
+ {x:1280,y:1440,name:'Pesquisador',role:'researcher',phase:'idle',t:0,workX:1280,workY:1440},
+ {x:1360,y:1440,name:'Anatomista',role:'anatomist',phase:'idle',t:0,workX:1360,workY:1440}
 ],labStock={},labProcessed=0,labUpgrade=1,labActionAt=0,monsterCamp={x:260,y:260,w:470,h:390};
 function makeWildlife(){
  wildlife=[];
@@ -177,8 +178,7 @@ function drawMonsterCamp(){
 }
 function drawLabWorkers(now){
  for(const w of labWorkers){const x=w.x-camera.x,y=w.y-camera.y;ctx.fillStyle='#26352a';ctx.fillRect(x-8,y+8,16,5);ctx.fillStyle=w.role==='researcher'?'#6b91a0':'#b1b6a0';ctx.fillRect(x-8,y-12,16,21);ctx.fillStyle='#d7b38c';ctx.fillRect(x-6,y-21,12,10);ctx.fillStyle='#47372b';ctx.fillRect(x-7,y-24,14,5);ctx.fillStyle='#fff0d0';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(w.name,x,y-29);
-  if(w.phase==='carry'){const body=carcasses.find(c=>c.id===w.bodyId);if(body){ctx.fillStyle=body.type==='wolf'?'#92969a':body.type==='boar'?'#936044':body.type==='bear'?'#76513d':body.type==='slime'?'#70c96b':'#80513b';ctx.fillRect(x-13,y-27,26,10);ctx.fillStyle='#d8c4a5';ctx.fillRect(x+7,y-26,7,7)}}
-  if(w.phase==='work'){ctx.strokeStyle='#e6d4a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+8,y-4);ctx.lineTo(x+15+Math.sin(now/100)*3,y+5);ctx.stroke()}
+  if(w.phase==='work'){const body=carcasses.find(c=>c.id===w.bodyId);ctx.fillStyle='#5a4735';ctx.fillRect(x-25,y+3,50,12);ctx.fillStyle=body?(wildTypes[body.type]?.color||'#80513b'):'#80513b';ctx.fillRect(x-18,y-2,36,8);const pulse=Math.sin(now/90);ctx.strokeStyle='#e6d4a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+9,y-4);ctx.lineTo(x+17+pulse*5,y+8);ctx.moveTo(x-9,y-4);ctx.lineTo(x-17-pulse*5,y+8);ctx.stroke();ctx.fillStyle='#f4d18a';ctx.font='9px system-ui';ctx.fillText('DISSECANDO',x,y+29)}
  }
 }
 function nearestCarcass(){let b=null,d=82;for(const c of carcasses){if(c.loaded)continue;const n=Math.hypot(c.x-player.x,c.y-player.y);if(n<d){d=n;b=c}}return b}
@@ -203,42 +203,50 @@ function startCartDelivery(){
  if(!cart.bodies.length){showToast('A carroça está vazia.');return}
  cart.moving=true;cart.targetX=lab.x+lab.w+35;cart.targetY=lab.y+lab.h+20;showToast('Levando a carroça até o laboratório...');
 }
+function addLabLog(message){labLog.unshift({time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),message});if(labLog.length>60)labLog.length=60;try{localStorage.setItem(SAVE+'-lab',JSON.stringify({labLog,vaultStock,labStock,labProcessed,labUpgrade}))}catch{}}
 function processLabBodies(now,dt){
- // Os ajudantes procuram automaticamente corpos caídos perto do laboratório.
+ // Os ajudantes permanecem em suas bancadas; só recebem corpos entregues no laboratório.
  for(const w of labWorkers){
+  w.x=w.workX;w.y=w.workY;
   if(w.phase==='idle'){
-   const target=carcasses.filter(b=>!b.loaded&&!b.carried&&!b.inside&&!labWorkers.some(other=>other!==w&&other.bodyId===b.id)).sort((a,b)=>Math.hypot(a.x-w.x,a.y-w.y)-Math.hypot(b.x-w.x,b.y-w.y))[0];
-   if(target&&Math.hypot(target.x-lab.x,target.y-lab.y)<950){
-    w.phase='fetch';w.bodyId=target.id;w.targetX=target.x;w.targetY=target.y;w.t=now;target.claimed=true;
+   const body=carcasses.find(b=>b.atLab&&!b.loaded&&!b.carried&&!b.inside&&!b.claimed);
+   if(body){body.claimed=true;body.inside=true;w.bodyId=body.id;w.phase='work';w.t=now;w.anim=0;addLabLog(w.name+' recebeu '+body.label+' para dissecação.')}
+  }else if(w.phase==='work'){
+   w.anim=(w.anim||0)+dt;
+   if(now-w.t>Math.max(4200,8500/labUpgrade)){
+    const b=carcasses.find(c=>c.id===w.bodyId);
+    if(b){
+     const before={...labStock};dropCreatureLoot(b.type);
+     const gained=Object.entries(labStock).map(([name,count])=>[name,count-(before[name]||0)]).filter(x=>x[1]>0);
+     for(const [name,count] of gained)vaultStock[name]=(vaultStock[name]||0)+count;
+     carcasses=carcasses.filter(c=>c.id!==b.id);labProcessed++;
+     addLabLog(w.name+' dissecou '+b.label+'. Materiais: '+(gained.map(x=>x[1]+'x '+x[0]).join(', ')||'nenhum')+'. Enviados ao Cofre da Vila.');
+     showToast('Dissecação concluída! Materiais enviados ao cofre.');
+    }
+    w.phase='idle';w.bodyId=null;w.t=0;
    }
   }
-  if(w.phase==='fetch'){
-   const dx=w.targetX-w.x,dy=w.targetY-w.y,d=Math.hypot(dx,dy);
-   if(d>5){w.x+=dx/d*72*dt;w.y+=dy/d*72*dt}
-   else{w.phase='carry';w.t=now;const body=carcasses.find(c=>c.id===w.bodyId);if(body){body.carried=true;body.claimed=true;w.x=body.x;w.y=body.y}}
-  }else if(w.phase==='carry'){
-   const b=carcasses.find(c=>c.id===w.bodyId);if(b){b.x=w.x;b.y=w.y+5}
-   const tx=lab.x+lab.w/2+(w.role==='researcher'?-25:25),ty=lab.y+45;
-   const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);if(d>4){w.x+=dx/d*62*dt;w.y+=dy/d*62*dt}else{w.phase='inside';w.t=now;if(b){b.inside=true;b.x=lab.x+70+(w.role==='researcher'?0:55);b.y=lab.y+62}}}
-  else if(w.phase==='inside'&&now-w.t>Math.max(700,2400/labUpgrade)){const b=carcasses.find(c=>c.id===w.bodyId);if(b){dropCreatureLoot(b.type);carcasses=carcasses.filter(c=>c.id!==b.id);labProcessed++;showToast(w.name+' concluiu a análise: materiais adicionados ao estoque.')}w.phase='idle';w.bodyId=null}
  }
- if(cart.moving){const dx=cart.targetX-cart.x,dy=cart.targetY-cart.y,d=Math.hypot(dx,dy);if(d>5){cart.x+=dx/d*105*dt;cart.y+=dy/d*105*dt;cart.followPlayer=true}else{cart.moving=false;const delivered=cart.bodies.splice(0);delivered.forEach((b,i)=>{b.loaded=false;b.x=lab.x+lab.w/2+i*13;b.y=lab.y+lab.h+25;labWorkers[i%2].phase='fetch';labWorkers[i%2].targetX=b.x;labWorkers[i%2].targetY=b.y;labWorkers[i%2].bodyId=b.id;labWorkers[i%2].t=0});showToast('Os ajudantes estão descarregando a carroça!')}}
+ if(cart.moving){const dx=cart.targetX-cart.x,dy=cart.targetY-cart.y,d=Math.hypot(dx,dy);if(d>5){cart.x+=dx/d*105*dt;cart.y+=dy/d*105*dt}else{cart.moving=false;const delivered=cart.bodies.splice(0);delivered.forEach((b)=>{b.loaded=false;b.carried=false;b.inside=false;b.atLab=true;b.claimed=false;b.x=lab.x+lab.w/2;b.y=lab.y+lab.h+24;addLabLog('Chegou à barraca: '+b.label+' entregue para análise.')});showToast('Corpos entregues! Os ajudantes vão dissecar na bancada.')}}
 }
 function interactLabSystems(){
  const dLab=Math.hypot(player.x-(lab.x+lab.w/2),player.y-(lab.y+lab.h+25));
  const dCart=Math.hypot(player.x-cart.x,player.y-cart.y);
  if(player.carrying&&dLab<115){unloadAtLab();return true}
+ const dVault=Math.hypot(player.x-(vault.x+vault.w/2),player.y-(vault.y+vault.h+25));if(dVault<145){openVaultPanel();return true}
  if(dCart<95){if(nearestCarcass()){loadBodyToCart();return true}if(cart.bodies.length){startCartDelivery();return true}}
  if(nearestCarcass()){carryBody();return true}
  if(dLab<145){openLabPanel();return true}
  return false;
 }
+function openVaultPanel(){const modal=$('building-modal');modal.classList.remove('hidden');$('building-title').textContent='Cofre da Vila';$('building-description').textContent='Materiais enviados automaticamente pelo Laboratório de Anatomia. Aqui você consulta tudo que foi armazenado.';modal.dataset.tab='buy';renderVaultPanel();}
+function renderVaultPanel(){const box=$('building-items');$('building-footer').textContent='Armazenamento central da cidade · '+Object.values(vaultStock).reduce((a,b)=>a+b,0)+' materiais';box.innerHTML='<div class="shop-item"><div><b>Materiais armazenados</b><small>'+(Object.entries(vaultStock).filter(x=>x[1]>0).map(([k,v])=>k+': '+v).join(' · ')||'O cofre ainda está vazio.')+'</small></div></div><div class="shop-item"><div><b>Últimas movimentações</b><small>'+(labLog.slice(0,12).map(x=>x.time+' — '+x.message).join('<br>')||'Nenhuma movimentação registrada.')+'</small></div></div>';}
 function openLabPanel(){
  nearHouse=lab;const modal=$('building-modal');modal.classList.remove('hidden');$('building-title').textContent='Laboratório de Anatomia';$('building-description').textContent='Pesquisador e anatomista recebem carcaças, fazem a dissecação e armazenam recursos para fabricação.';modal.dataset.tab='buy';renderLabPanel();
 }
 function renderLabPanel(){
  const box=$('building-items');$('building-footer').textContent='Corpos processados: '+labProcessed+' · Nível do laboratório: '+labUpgrade;
- box.innerHTML='<div class="shop-item"><div><b>Estoque de materiais</b><small>'+Object.entries(labStock).map(([k,v])=>k+': '+v).join(' · ')+'</small></div></div>'+
+ box.innerHTML='<div class="shop-item"><div><b>Equipe e bancadas</b><small>Pesquisador e anatomista permanecem na bancada. Corpos entregues: '+carcasses.filter(b=>b.atLab).length+' · Em dissecação: '+labWorkers.filter(w=>w.phase==='work').length+'</small></div></div><div class="shop-item"><div><b>Registro de atividades</b><small>'+(labLog.slice(0,10).map(x=>x.time+' — '+x.message).join('<br>')||'Aguardando a primeira entrega.')+'</small></div></div><div class="shop-item"><div><b>Destino dos materiais</b><small>Todos os materiais obtidos são enviados automaticamente para o Cofre da Vila.</small></div></div>'+
  '<div class="shop-item"><div><b>Melhorar laboratório</b><small>Ferramentas melhores, análise mais rápida e chance extra de materiais. Custo: '+(100*labUpgrade)+' ouro.</small></div><button data-lab-upgrade>Melhorar</button></div>'+
  '<div class="shop-item"><div><b>Receitas de fabricação</b><small>Adaga de presa (2 Presas + 2 Couros); Armadura de pele (5 Peles + 3 Couros); Tônico (2 Essências + 2 Géis).</small></div><button data-craft="dagger">Adaga</button></div>'+
  '<div class="shop-item"><div><b>Armadura de pele</b><small>5 Peles de lobo + 3 Couros grossos.</small></div><button data-craft="armor">Fabricar</button></div>'+
@@ -293,7 +301,7 @@ function renderBuildingItems(tab){const h=nearHouse;if(!h)return;const box=$('bu
 function buyItem(i){const it=shopCatalog[nearHouse.name].items[i];if(!it||!it[2]){showToast('Este serviço estará disponível em breve.');return}if(player.gold<it[2]){showToast('Ouro insuficiente!');return}player.gold-=it[2];if(it[3]==='potion')player.potions++;else if(it[3]==='mana')player.inventory.push({name:it[0],sell:Math.floor(it[2]*.5),type:it[3]});else if(it[3]==='food'){player.hp=Math.min(player.maxHp,player.hp+35)}else if(it[3]==='rest'){player.hp=player.maxHp;player.mana=player.maxMana}else player.inventory.push({name:it[0],sell:Math.floor(it[2]*.5),type:it[3]});updateHud();renderBuildingItems('buy');save();showToast('Compra realizada!')}
 function sellItem(i){const it=player.inventory.splice(i,1)[0];if(!it)return;player.gold+=it.sell||1;updateHud();renderBuildingItems('sell');save();showToast(it.name+' vendido!')}
 function updateBuildingPrompt(){let found=null,best=105;for(const h of houses){const d=Math.hypot(player.x-(h.x+h.w/2),player.y-(h.y+h.h+28));if(d<best){best=d;found=h}}nearHouse=found;if(found){$('interact-button').classList.remove('hidden');$('interact-button').textContent='ENTRAR · '+found.name}else $('interact-button').classList.add('hidden')}
-function interact(){if(interactLabSystems())return;if($('building-modal')&&!$('building-modal').classList.contains('hidden'))return;if(nearHouse){openBuilding(nearHouse);return}talk()}
+function interact(){if(interactLabSystems())return;if($('building-modal')&&!$('building-modal').classList.contains('hidden'))return;if(nearHouse){if(nearHouse===lab)openLabPanel();else if(nearHouse===vault)openVaultPanel();else openBuilding(nearHouse);return}talk()}
 function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hypot(g.x-player.x,g.y-player.y);if(d<dist){dist=d;nearest=g}}if(nearest)showToast(nearest.name+': '+nearest.talk);else showToast('Aproxime-se de um guarda para conversar.')}
 function blocked(x,y){if(fenceBlocked(x,y))return true;for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
