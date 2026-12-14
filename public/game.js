@@ -130,6 +130,7 @@ let wildlife=[],carcasses=[],labLog=[],vaultStock={},cart={x:1460,y:1545,w:66,h:
  {x:1280,y:1440,name:'Pesquisador',role:'researcher',phase:'idle',t:0,workX:1280,workY:1440},
  {x:1360,y:1440,name:'Anatomista',role:'anatomist',phase:'idle',t:0,workX:1360,workY:1440}
 ],labStock={},labProcessed=0,labUpgrade=1,labActionAt=0,monsterCamp={x:260,y:260,w:470,h:390};
+try{const savedLab=JSON.parse(localStorage.getItem(SAVE+'-lab')||'null');if(savedLab){labLog=savedLab.labLog||[];vaultStock=savedLab.vaultStock||{};labStock=savedLab.labStock||{};labProcessed=savedLab.labProcessed||0;labUpgrade=savedLab.labUpgrade||1}}catch{}
 function makeWildlife(){
  wildlife=[];
  const spots=[
@@ -189,10 +190,10 @@ function carryBody(){
 }
 function unloadAtLab(){
  if(!player.carrying)return false;
- const b=carcasses.find(c=>c.id===player.carrying);if(!b){player.carrying=null;return false}
- b.x=lab.x+lab.w/2;b.y=lab.y+lab.h+28;b.carried=false;b.atLab=true;player.carrying=null;
- const w=labWorkers.find(worker=>worker.phase==='idle')||labWorkers[0];w.phase='fetch';w.targetX=b.x;w.targetY=b.y+25;w.bodyId=b.id;w.t=0;
- showToast('Os ajudantes vão recolher o corpo e levá-lo para dentro.');return true;
+ const body=carcasses.find(c=>c.id===player.carrying);if(!body){player.carrying=null;return false}
+ body.x=lab.x+lab.w/2;body.y=lab.y+lab.h+24;body.carried=false;body.atLab=true;body.inside=false;body.claimed=false;player.carrying=null;
+ addLabLog('Você entregou '+body.label+' no laboratório. Aguardando a bancada de dissecação.');
+ showToast('Corpo entregue! Os ajudantes vão dissecar na bancada.');return true;
 }
 function loadBodyToCart(){
  const b=nearestCarcass();if(!b){showToast('Não há corpo perto da carroça.');return}
@@ -254,9 +255,9 @@ function renderLabPanel(){
 }
 function craftLab(kind){
  const recipes={dagger:{cost:{'Presa':2,'Couro':2},name:'Adaga de presa'},armor:{cost:{'Pele de lobo':5,'Couro grosso':3},name:'Armadura de pele'},tonic:{cost:{'Essência':2,'Gel':2},name:'Tônico de essência'}},r=recipes[kind];if(!r)return;
- for(const [n,q] of Object.entries(r.cost)){if((labStock[n]||0)<q){showToast('Materiais insuficientes para '+r.name+'.');return}}
- for(const [n,q] of Object.entries(r.cost))labStock[n]-=q;
- player.inventory.push({name:r.name,type:'crafted',sell:35});if(kind==='dagger')player.damage+=5;if(kind==='armor')player.maxHp+=25;showToast(r.name+' fabricada!');save();renderLabPanel();updateHud();
+ for(const [n,q] of Object.entries(r.cost)){if((vaultStock[n]||0)<q){showToast('Materiais insuficientes para '+r.name+'.');return}}
+ for(const [n,q] of Object.entries(r.cost))vaultStock[n]-=q;
+ player.inventory.push({name:r.name,type:'crafted',sell:35});if(kind==='dagger')player.damage+=5;if(kind==='armor')player.maxHp+=25;showToast(r.name+' fabricada!');addLabLog('Fabricação: '+r.name+'. Materiais retirados do Cofre da Vila.');save();renderLabPanel();updateHud();
 }
 function drawPlayerCarry(now,x,y){
  if(!player.carrying)return;const b=carcasses.find(c=>c.id===player.carrying);if(!b)return;
