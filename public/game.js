@@ -142,7 +142,7 @@ function spawnWildCarcass(m){
  const t=wildTypes[m.type];carcasses.push({id:'body-'+Date.now()+'-'+Math.floor(rand()*99999),type:m.type,label:t.label,x:m.x,y:m.y,created:performance.now(),loaded:false});
 }
 function dropCreatureLoot(type){
- const t=wildTypes[type];for(const [name,count] of t.loot){const amount=count+(rand()<.28?1:0);const old=labStock[name]||0;labStock[name]=old+amount}
+ const t=wildTypes[type];for(const [name,count] of t.loot){const amount=count+(rand()<Math.min(.75,.28+(labUpgrade-1)*.1)?1:0);const old=labStock[name]||0;labStock[name]=old+amount}
 }
 function updateWildlife(now,dt){for(const m of wildlife){if(!m.alive)continue;const dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d<210)m.aggro=true;if(d>280)m.aggro=false;if(m.aggro&&d>31){m.x+=dx/(d||1)*wildTypes[m.type].speed*dt;m.y+=dy/(d||1)*wildTypes[m.type].speed*dt}else if(m.aggro&&now>=m.attackAt){m.attackAt=now+1150;player.hp=Math.max(0,player.hp-wildTypes[m.type].damage);hurtUntil=now+280;updateHud();if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast('Você foi atacado por '+wildTypes[m.type].label+'!')}}else if(!m.aggro&&rand()<.012){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*18*dt;m.y+=Math.sin(m.dir)*18*dt}}}
 function drawWildlife(){
@@ -212,7 +212,7 @@ function processLabBodies(now,dt){
    const b=carcasses.find(c=>c.id===w.bodyId);if(b){b.x=w.x;b.y=w.y+5}
    const tx=lab.x+lab.w/2+(w.role==='researcher'?-25:25),ty=lab.y+45;
    const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);if(d>4){w.x+=dx/d*62*dt;w.y+=dy/d*62*dt}else{w.phase='inside';w.t=now;if(b){b.inside=true;b.x=lab.x+70+(w.role==='researcher'?0:55);b.y=lab.y+62}}}
-  else if(w.phase==='inside'&&now-w.t>2400){const b=carcasses.find(c=>c.id===w.bodyId);if(b){dropCreatureLoot(b.type);carcasses=carcasses.filter(c=>c.id!==b.id);labProcessed++;showToast(w.name+' concluiu a análise: materiais adicionados ao estoque.')}w.phase='idle';w.bodyId=null}
+  else if(w.phase==='inside'&&now-w.t>Math.max(700,2400/labUpgrade)){const b=carcasses.find(c=>c.id===w.bodyId);if(b){dropCreatureLoot(b.type);carcasses=carcasses.filter(c=>c.id!==b.id);labProcessed++;showToast(w.name+' concluiu a análise: materiais adicionados ao estoque.')}w.phase='idle';w.bodyId=null}
  }
  if(cart.moving){const dx=cart.targetX-cart.x,dy=cart.targetY-cart.y,d=Math.hypot(dx,dy);if(d>5){cart.x+=dx/d*105*dt;cart.y+=dy/d*105*dt;cart.followPlayer=true}else{cart.moving=false;const delivered=cart.bodies.splice(0);delivered.forEach((b,i)=>{b.loaded=false;b.x=lab.x+lab.w/2+i*13;b.y=lab.y+lab.h+25;labWorkers[i%2].phase='fetch';labWorkers[i%2].targetX=b.x;labWorkers[i%2].targetY=b.y;labWorkers[i%2].bodyId=b.id;labWorkers[i%2].t=0});showToast('Os ajudantes estão descarregando a carroça!')}}
 }
