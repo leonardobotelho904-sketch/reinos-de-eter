@@ -7,11 +7,11 @@ for(const file of ['parado','andar_baixo','andar_cima','andar_esquerda','andar_d
  img.src='/assets/characters/'+file+'.png';
  blueSprites[file]=img;
 }
-const W=3200,H=2400,VIEW={w:canvas.width,h:canvas.height},SAVE='reinos-eter-solo-v2';
+const W=4800,H=3600,VIEW={w:canvas.width,h:canvas.height},SAVE='reinos-eter-solo-v2';
 let player=null,mobs=[],keys=new Set(),camera={x:0,y:0},last=0,attackUntil=0,hurtUntil=0,toastTimer=0,running=false,movingNow=false;let deathAt=0,joyX=0,joyY=0,joyPointer=null,nearHouse=null,inventory=[];
 let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-const trees=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
-const rocks=Array.from({length:100},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
+const trees=Array.from({length:1050},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
+const rocks=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
 const houses=[
 {x:1450,y:1030,w:150,h:110,name:'Taverna',color:'#9c6743',shop:'TAVERNA',sign:'#6f392b'},
 {x:1660,y:1010,w:145,h:125,name:'Casa do Ferreiro',color:'#7e5542',shop:'FERREIRO',sign:'#514b43'},
@@ -66,7 +66,7 @@ function fenceBlocked(x,y){
 }
 
 
-const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
+const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95},{x:3650,y:620,rx:250,ry:165},{x:4050,y:2680,rx:210,ry:145},{x:720,y:3020,rx:230,ry:150},{x:3300,y:3200,rx:190,ry:125}];
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
 
 let raiders=[],raidSpawnAt=0;
@@ -135,8 +135,9 @@ function makeWildlife(){
  wildlife=[];
  const spots=[
   ['wolf',900,420],['wolf',1040,560],['wolf',650,930],['wolf',2500,650],
-  ['boar',780,1750],['boar',2600,1950],['boar',2450,950],
-  ['bear',450,2050],['bear',2850,450],['bear',2750,2100]
+  ['wolf',3050,500],['wolf',3500,1050],['wolf',4200,900],['wolf',3900,1850],['wolf',3000,2450],['wolf',1600,2900],
+  ['boar',780,1750],['boar',2600,1950],['boar',2450,950],['boar',3300,1650],['boar',4400,2200],['boar',3650,3000],['boar',900,2850],
+  ['bear',450,2050],['bear',2850,450],['bear',2750,2100],['bear',4200,500],['bear',4500,3100],['bear',2100,3250]
  ];
  spots.forEach((s,i)=>{const t=wildTypes[s[0]];wildlife.push({id:'wild-'+i,type:s[0],x:s[1],y:s[2],hp:t.hp,maxHp:t.hp,alive:true,dir:rand()*6.28,nextHit:0,hit:0,aggro:false,attackAt:0})});
 }
@@ -285,7 +286,7 @@ function drawPlayerCarry(now,x,y){
 }
 
 function statsFor(c){return ({'Guardião':{maxHp:140,maxMana:55,damage:18,speed:175},'Arcanista':{maxHp:90,maxMana:120,damage:27,speed:185},'Rastreador':{maxHp:105,maxMana:75,damage:22,speed:215},'Druida':{maxHp:120,maxMana:100,damage:20,speed:185}})[c]||{maxHp:100,maxMana:70,damage:20,speed:180}}
-function makeMobs(){mobs=[];makeWildlife();for(let i=0;i<30;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<30&&(Math.hypot(x-1600,y-1230)<430||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
+function makeMobs(){mobs=[];makeWildlife();for(let i=0;i<105;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<50&&(Math.hypot(x-1600,y-1230)<520||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
 function start(){const name=$('player-name').value.trim().slice(0,16)||'Aventureiro',cls=$('player-class').value,s=statsFor(cls);let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE)||localStorage.getItem('reinos-eter-solo-v1')||'null')}catch{}
  player={name,className:cls,x:1600,y:1170,direction:'down',carrying:null,hp:s.maxHp,maxHp:s.maxHp,mana:s.maxMana,maxMana:s.maxMana,damage:s.damage,speed:s.speed,xp:0,level:1,gold:0,potions:3,inventory:[]};if(saved&&saved.className===cls){player={...player,...saved,name};player.maxHp=s.maxHp;player.maxMana=s.maxMana;player.damage=s.damage;player.speed=s.speed;player.hp=Math.min(player.hp,player.maxHp);player.mana=Math.min(player.mana??player.maxMana,player.maxMana);player.potions=player.potions??3;player.inventory=player.inventory||[];player.carrying=player.carrying||null}
  $('login-panel').classList.add('hidden');$('game-panel').classList.remove('hidden');$('hero-name').textContent=player.name;makeMobs();resetDefenders();updateHud();running=true;last=performance.now();requestAnimationFrame(loop);showToast('Você chegou à Vila de Éter!')}
