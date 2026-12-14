@@ -9,7 +9,7 @@ for(const file of ['parado','andar_baixo','andar_cima','andar_esquerda','andar_d
  blueSprites[file]=img;
 }
 const W=3200,H=2400,VIEW={w:canvas.width,h:canvas.height},SAVE='reinos-eter-solo-v2';
-let player=null,mobs=[],keys=new Set(),camera={x:0,y:0},last=0,attackUntil=0,hurtUntil=0,toastTimer=0,running=false;
+let player=null,mobs=[],keys=new Set(),camera={x:0,y:0},last=0,attackUntil=0,hurtUntil=0,toastTimer=0,running=false,movingNow=false;
 let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const trees=Array.from({length:300},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:13+rand()*15}));
 const rocks=Array.from({length:100},()=>({x:35+rand()*(W-70),y:35+rand()*(H-70),s:5+rand()*9}));
@@ -37,7 +37,7 @@ function magic(){if(!player||player.mana<25){showToast('Mana insuficiente!');ret
 function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hypot(g.x-player.x,g.y-player.y);if(d<dist){dist=d;nearest=g}}if(nearest)showToast(nearest.name+': '+nearest.talk);else showToast('Aproxime-se de um guarda para conversar.')}
 function blocked(x,y){for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
-function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;let dx=0,dy=0;if(keys.has('a')||keys.has('ArrowLeft')){dx--;player.direction='left'}if(keys.has('d')||keys.has('ArrowRight')){dx++;player.direction='right'}if(keys.has('w')||keys.has('ArrowUp')){dy--;player.direction='up'}if(keys.has('s')||keys.has('ArrowDown')){dy++;player.direction='down'}movePlayer(dx,dy,dt);player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
+function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;let dx=0,dy=0;if(keys.has('a')||keys.has('ArrowLeft')){dx--;player.direction='left'}if(keys.has('d')||keys.has('ArrowRight')){dx++;player.direction='right'}if(keys.has('w')||keys.has('ArrowUp')){dy--;player.direction='up'}if(keys.has('s')||keys.has('ArrowDown')){dy++;player.direction='down'}movePlayer(dx,dy,dt);movingNow=dx!==0||dy!==0;player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
  for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0){player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;showToast('Você voltou à Vila de Éter.');save()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
  camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop)}
 function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();for(let x=0;x<=W;x+=70){const y=H*.52+Math.sin(x/300)*105;if(!x)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#b39465';ctx.lineWidth=3;ctx.stroke()}
@@ -52,7 +52,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
- const moving=dx!==0||dy!==0;
+ const moving=movingNow;
  if(player.className==='Arcanista'){
    const spriteName=now<hurtUntil?'dano':now<attackUntil?'ataque':moving?({down:'andar_baixo',up:'andar_cima',left:'andar_esquerda',right:'andar_direita'}[player.direction]||'parado'):'parado';
    const sprite=blueSprites[spriteName];
