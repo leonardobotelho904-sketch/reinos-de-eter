@@ -12,3 +12,14 @@
 .menu-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:7px;background:#20251f}.menu-tabs button{padding:8px 3px;border-radius:2px;background:#373a31;color:#d7c9a8;font-size:.7rem}.menu-tabs button.active{background:#9a7846;color:#fff4d5;box-shadow:inset 0 -2px #e2c17e}
 .menu-content{overflow:auto;padding:9px;flex:1}.menu-row,.skill-row{display:flex;justify-content:space-between;gap:8px;padding:10px 8px;margin-bottom:3px;background:#292e28;border:1px solid #45483a;font-size:.75rem}.menu-row b{color:#f0d18a;text-align:right}.skill-row{display:flex;flex-direction:column;gap:5px}.skill-row small,.menu-note{color:#b9b39e;font-size:.68rem}
 @media(min-width:700px){#game-shell{max-width:520px}.game-wrap{max-height:75vh}#game{max-height:75vh;width:auto;margin:auto}}
+
+/* Controles sobre o cenário; painel de status abaixo do mapa */
+.game-wrap{position:relative}
+.mobile-controls{display:flex;position:absolute;z-index:5;left:0;right:0;bottom:0;min-height:132px;padding:8px 14px;background:linear-gradient(0deg,rgba(13,20,16,.82),rgba(13,20,16,0));border:0;align-items:flex-end;pointer-events:none}
+.mobile-controls .joystick,.mobile-controls .action-controls{pointer-events:auto}
+.mobile-controls .joystick{margin-bottom:2px}
+.mobile-controls .action-controls{margin-bottom:3px;flex-direction:column}
+.mobile-controls .attack-button,.mobile-controls .potion-button{min-width:82px;min-height:43px}
+.hud{margin-top:8px;border-radius:5px;border:1px solid #796747}
+@media(min-width:651px){.mobile-controls{display:flex;max-width:520px;margin:auto}.mobile-controls .joystick-ring{width:104px;height:104px}}
+@media(max-width:650px){.mobile-controls{display:flex}.game-wrap{touch-action:pan-y}.mobile-controls .joystick-ring{width:112px;height:112px}.mobile-controls .joystick-stick{width:48px;height:48px}}
