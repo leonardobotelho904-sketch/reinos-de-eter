@@ -119,7 +119,7 @@ function guardPatrolTarget(g){
  return patrolRoute[g.patrolIndex%patrolRoute.length];
 }
 function resetDefenders(){
- for(let i=0;i<gateGuards.length;i++){const g=gateGuards[i];g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y;g.skills=[];g.totalXp=0;g.sight=250;g.patrolSpeed=48;g.armor=0;g.patrolIndex=i;g.routeWait=0;g.skillCooldown=0}
+ for(let i=0;i<gateGuards.length;i++){const g=gateGuards[i];g.level=1;g.xp=0;g.maxHp=100;g.hp=100;g.damage=9;g.attackAt=0;g.respawnAt=0;g.baseX=g.x;g.baseY=g.y;g.skills=[];g.totalXp=0;g.sight=250;g.patrolSpeed=48;g.armor=0;g.order='patrol';g.patrolIndex=i;g.routeWait=0;g.skillCooldown=0}
  raiders=[];raidSpawnAt=0;restoreDefenders();
 }
 function spawnRaiders(now){
@@ -148,6 +148,7 @@ function updateRaidBattle(now,dt){
   let target=null,best=g.sight||250;
   for(const e of enemies){if(!e.alive||e.ref.hp<=0)continue;const d=Math.hypot(e.x-g.x,e.y-g.y);if(d<best){best=d;target=e}}
   if(target){
+   if(g.order==='hold')continue;
    if(best>34){const d=best||1,step=Math.min(best-30,(g.patrolSpeed||48)*1.35*dt);g.x+=(target.x-g.x)/d*step;g.y+=(target.y-g.y)/d*step}
    else if(now>=g.attackAt){
     g.attackAt=now-(g.skills.some(s=>s.id==='vento')?180:0)+850;
@@ -164,6 +165,7 @@ function updateRaidBattle(now,dt){
     }
    }
   }else{
+   if(g.order==='hold')continue;
    const p=guardPatrolTarget(g),d=Math.hypot(p.x-g.x,p.y-g.y);
    if(d<20){g.patrolIndex=(g.patrolIndex+1)%patrolRoute.length;g.routeWait=now+350}
    else if(now>=(g.routeWait||0)){g.x+=(p.x-g.x)/d*(g.patrolSpeed||48)*dt;g.y+=(p.y-g.y)/d*(g.patrolSpeed||48)*dt}
@@ -413,6 +415,15 @@ function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35'
 function drawHouse(h){const x=h.x-camera.x,y=h.y-camera.y;
  const sprite=buildingSprites[h.name];
  if(sprite&&sprite.complete&&sprite.naturalWidth>0){const dw=Math.round(h.w*.88),dh=Math.round(h.h*.90);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,x+(h.w-dw)/2,y+h.h-dh+12,dw,dh);ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-15);return;}ctx.fillStyle='#30271e';ctx.fillRect(x-7,y+h.h-3,h.w+14,17);ctx.fillStyle='#d5c09a';ctx.fillRect(x,y+25,h.w,h.h-25);ctx.fillStyle=h.color;ctx.beginPath();ctx.moveTo(x-12,y+29);ctx.lineTo(x+h.w/2,y-35);ctx.lineTo(x+h.w+12,y+29);ctx.closePath();ctx.fill();if(h.shop){const awnY=y+31;ctx.fillStyle=h.sign;ctx.fillRect(x+7,awnY,h.w-14,17);const stripeW=(h.w-14)/6;for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#f0d8a6':'#f7eee0';ctx.fillRect(x+7+i*stripeW,awnY,stripeW-1,17)}ctx.fillStyle=h.sign;ctx.fillRect(x+12,y+53,h.w-24,22);ctx.strokeStyle='#e6cf9d';ctx.lineWidth=2;ctx.strokeRect(x+12,y+53,h.w-24,22);ctx.fillStyle='#fff1cf';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(h.shop.toUpperCase(),x+h.w/2,y+68);ctx.fillStyle='#49372b';ctx.fillRect(x+h.w*.40,y+h.h-42,h.w*.20,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+17,y+82,20,21);ctx.fillRect(x+h.w-37,y+82,20,21);ctx.fillStyle='#6c5138';ctx.fillRect(x+4,y+24,h.w-8,7)}else{ctx.fillStyle='#50372c';ctx.fillRect(x+h.w*.42,y+h.h-42,h.w*.18,42);ctx.fillStyle='#8fc1c4';ctx.fillRect(x+18,y+48,25,23);ctx.fillRect(x+h.w-43,y+48,25,23)}ctx.fillStyle='#f4e1ae';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(h.name,x+h.w/2,y-43)}
+
+let selectedGuardIndex=0;
+function openSoldierPanel(index=selectedGuardIndex){selectedGuardIndex=Math.max(0,Math.min(gateGuards.length-1,index));$('soldier-panel').classList.remove('hidden');renderSoldierPanel()}
+function renderSoldierPanel(){
+ const g=gateGuards[selectedGuardIndex],hp=Math.max(0,g.hp),skills=(g.skills||[]);
+ const orderNames={patrol:'Patrulhar a vila',defend:'Defender posição',follow:'Seguir aventureiro',hold:'Manter posição'};
+ $('soldier-content').innerHTML='<div class="soldier-card selected"><b>'+g.name+'</b><small>Nível '+g.level+' · XP '+(g.totalXp||g.xp||0)+' · Vida '+hp+'/'+g.maxHp+' · Dano '+g.damage+'<br>Estado: '+(hp<=0?'Fora de combate':g.respawnAt?'Aguardando retorno':g.order==='patrol'?'Em patrulha':g.order==='defend'?'Defendendo':'Sob ordens')+'<br>Habilidades: '+skills.length+'/5</small></div><div class="soldier-card"><b>Habilidades adquiridas</b><small>'+(skills.map((s,i)=>(i+1)+'. '+s.name+' — '+s.desc).join('<br>')||'Ainda não aprendeu habilidades. Lute ao lado da guarda para evoluir.')+'</small></div><div class="soldier-card"><b>Dar ordem</b><div class="orders"><button data-order="patrol">Patrulhar</button><button data-order="defend">Defender posição</button><button data-order="follow">Seguir aventureiro</button><button data-order="hold">Manter posição</button></div><small>Ordem atual: '+orderNames[g.order||'patrol']+'</small></div><div class="soldier-card"><b>Selecionar soldado</b><div class="orders">'+gateGuards.map((x,i)=>'<button data-guard="'+i+'" '+(i===selectedGuardIndex?'disabled':'')+'>'+x.name.replace('Guarda ','')+'</button>').join('')+'</div></div>';
+}
+function setGuardOrder(order){const g=gateGuards[selectedGuardIndex];g.order=order;if(order==='patrol'){g.patrolIndex=selectedGuardIndex;g.routeWait=0}else if(order==='defend'){g.baseX=g.x;g.baseY=g.y}saveDefenders();renderSoldierPanel();showToast(g.name+': ordem recebida.')}
 function drawGuard(g){const x=g.x-camera.x,y=g.y-camera.y;ctx.fillStyle='#283b30';ctx.fillRect(x-10,y+10,20,5);ctx.fillStyle='#c2a05a';ctx.fillRect(x-9,y-13,18,24);ctx.fillStyle='#d6b18b';ctx.fillRect(x-7,y-22,14,11);ctx.fillStyle='#526b7a';ctx.fillRect(x-9,y-25,18,6);ctx.fillStyle='#e9e0c8';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText(g.name,x,y-31);ctx.fillStyle='#f2d37b';ctx.font='15px system-ui';ctx.fillText('!',x+15,y-23)}
 function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(let y=0;y<VIEW.h;y+=32)for(let x=0;x<VIEW.w;x+=32){const wx=Math.floor((x+camera.x)/32),wy=Math.floor((y+camera.y)/32);if((wx*17+wy*31)%7===0){ctx.fillStyle='#52864d';ctx.fillRect(x+7,y+9,3,3)}}drawPath();for(const l of lakes)drawLake(l);
  // Ponte de madeira sobre o riacho do sul
@@ -445,11 +456,11 @@ function moveJoystick(e){const r=joystick.querySelector('.joystick-ring').getBou
 joystick.addEventListener('pointerdown',e=>{if(deathAt)return;e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);moveJoystick(e)});
 joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();moveJoystick(e)}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>joystick.addEventListener(t,resetJoystick));
-$('join-button').addEventListener('click',start);
+$('join-button').addEventListener('click',start);$('game').addEventListener('click',e=>{if($('soldier-panel').classList.contains('hidden')){const r=$('game').getBoundingClientRect(),x=(e.clientX-r.left)*$('game').width/r.width+camera.x,y=(e.clientY-r.top)*$('game').height/r.height+camera.y;let best=58,idx=-1;gateGuards.forEach((g,i)=>{const d=Math.hypot(g.x-x,g.y-y);if(d<best){best=d;idx=i}});if(idx>=0)openSoldierPanel(idx)}});
 $('interact-button').addEventListener('click',()=>{if(nearHouse===lab)openLabPanel();else if(nearHouse===vault)openVaultPanel();else if(nearHouse===soulmix)openSoulmix();else if(nearHouse)openBuilding(nearHouse)});
 $('building-close').addEventListener('click',()=>$('building-modal').classList.add('hidden'));
 document.querySelectorAll('[data-shop-tab]').forEach(b=>b.addEventListener('click',()=>{ $('building-modal').dataset.tab=b.dataset.shopTab;renderBuildingItems(b.dataset.shopTab)}));
 $('building-items').addEventListener('click',e=>{const buy=e.target.closest('[data-buy]'),sell=e.target.closest('[data-sell]');if(buy)buyItem(Number(buy.dataset.buy));if(sell)sellItem(Number(sell.dataset.sell));if(e.target.closest('[data-soulmix-combine]'))combineSoulmix();if(e.target.closest('[data-lab-upgrade]')){const cost=100*labUpgrade;if(player.gold>=cost){player.gold-=cost;labUpgrade++;showToast('Laboratório melhorado para nível '+labUpgrade);renderLabPanel();updateHud();save()}else showToast('Ouro insuficiente!')}const craft=e.target.closest('[data-craft]');if(craft)craftLab(craft.dataset.craft)});
-$('open-menu').addEventListener('click',()=>openCharacterMenu('status'));$('close-menu').addEventListener('click',()=>$('character-menu').classList.add('hidden'));document.querySelectorAll('.menu-tabs button').forEach(b=>b.addEventListener('click',()=>{$('character-menu').dataset.tab=b.dataset.tab;renderCharacterMenu(b.dataset.tab)}));$('save-button').addEventListener('click',save);$('mobile-attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('mobile-potion').addEventListener('pointerdown',e=>{e.preventDefault();potion()});$('hotbar-attack').addEventListener('click',attack);$('hotbar-potion').addEventListener('click',potion);$('hotbar-magic').addEventListener('click',magic);$('hotbar-capture').addEventListener('click',captureWeapon);
+$('open-soldiers').addEventListener('click',()=>openSoldierPanel());$('soldier-close').addEventListener('click',()=>$('soldier-panel').classList.add('hidden'));$('soldier-content').addEventListener('click',e=>{const g=e.target.closest('[data-guard]'),o=e.target.closest('[data-order]');if(g)openSoldierPanel(Number(g.dataset.guard));if(o)setGuardOrder(o.dataset.order)});$('open-menu').addEventListener('click',()=>openCharacterMenu('status'));$('close-menu').addEventListener('click',()=>$('character-menu').classList.add('hidden'));document.querySelectorAll('.menu-tabs button').forEach(b=>b.addEventListener('click',()=>{$('character-menu').dataset.tab=b.dataset.tab;renderCharacterMenu(b.dataset.tab)}));$('save-button').addEventListener('click',save);$('mobile-attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('mobile-potion').addEventListener('pointerdown',e=>{e.preventDefault();potion()});$('hotbar-attack').addEventListener('click',attack);$('hotbar-potion').addEventListener('click',potion);$('hotbar-magic').addEventListener('click',magic);$('hotbar-capture').addEventListener('click',captureWeapon);
 window.addEventListener('keydown',e=>{if(deathAt&&e.key==='Enter'){continueAfterDeath();return}if(deathAt)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','1','2','3','e','E'].includes(e.key))e.preventDefault();if(e.key===' ')attack();if(e.key==='1')attack();if(e.key==='2')potion();if(e.key==='3')magic();if(e.key==='4')captureWeapon();if(e.key==='e'||e.key==='E')interact();keys.add(e.key===' '?' ':e.key)});window.addEventListener('keyup',e=>keys.delete(e.key===' '?' ':e.key));document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k);b.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>keys.delete(k)))});window.addEventListener('beforeunload',()=>{if(player)try{localStorage.setItem(SAVE,JSON.stringify(player))}catch{}});
 })();
