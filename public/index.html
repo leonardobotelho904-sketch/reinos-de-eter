@@ -19,7 +19,7 @@
     </section>
     <section id="game-panel" class="hidden">
       <div class="hud">
-        <div class="hero-info"><strong id="hero-name">Aventureiro</strong><small id="hero-class">Guardião · Nível 1</small></div>
+        <div class="hero-info"><strong id="hero-name">Aventureiro</strong><small id="hero-class">Guardião · Nível 1</small><button id="open-menu" class="menu-button">☰ MENU</button></div>
         <div class="stats">
           <div class="bar-label"><span>VIDA</span><span id="hp-label">100 / 100</span></div><div class="bar hp"><i id="hp-fill"></i></div>
           <div class="bar-label"><span>MANA</span><span id="mana-label">60 / 60</span></div><div class="bar mana"><i id="mana-fill"></i></div>
@@ -28,9 +28,9 @@
         <div class="currency"><span>◆ <b id="gold-label">0</b> ouro</span><span>⚔ <b id="level-label">Nível 1</b></span></div>
       </div>
       <div class="game-wrap">
-        <canvas id="game" width="960" height="600" aria-label="Mapa do jogo"></canvas>
+        <canvas id="game" width="540" height="900" aria-label="Mapa do jogo"></canvas>
         <canvas id="minimap" width="180" height="135" aria-label="Minimapa"></canvas>
-        <div id="toast" class="toast"></div>
+        <div id="toast" class="toast"></div><aside id="character-menu" class="character-menu hidden"><div class="menu-heading"><b id="menu-title">Status</b><button id="close-menu">✕</button></div><nav class="menu-tabs"><button data-tab="status" class="active">Status</button><button data-tab="attributes">Atributos</button><button data-tab="skills">Habilidades</button></nav><div id="menu-content" class="menu-content"></div></aside>
       </div>
       <div class="mobile-controls">
         <div class="joystick" id="joystick" aria-label="Joystick de movimento"><div class="joystick-ring"><div class="joystick-stick" id="joystick-stick"></div></div><small>MOVER</small></div>
