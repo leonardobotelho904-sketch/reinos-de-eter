@@ -22,7 +22,29 @@ const houses=[
 {x:1935,y:1335,w:155,h:115,name:'Armazém',color:'#987044',shop:'ARMazém',sign:'#80613c'},
 {x:1790,y:1515,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
 ];
-const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
+
+const villageFence={x:1120,y:820,w:1100,h:950,gateCenter:1670,gateWidth:190};
+function drawFence(){
+ const f=villageFence,x=f.x-camera.x,y=f.y-camera.y,right=x+f.w,bottom=y+f.h,g1=f.gateCenter-f.gateWidth/2-camera.x,g2=f.gateCenter+f.gateWidth/2-camera.x;
+ const horizontal=(x1,x2,yy)=>{ctx.fillStyle='#493321';ctx.fillRect(x1,yy-5,x2-x1,10);ctx.fillStyle='#9a7045';ctx.fillRect(x1,yy-12,x2-x1,7);ctx.fillStyle='#bd9360';ctx.fillRect(x1,yy-18,x2-x1,5);ctx.fillStyle='#6e4a2d';for(let px=x1;px<=x2;px+=42){ctx.fillRect(px-4,yy-31,8,38);ctx.fillStyle='#c49a64';ctx.fillRect(px-3,yy-31,6,3);ctx.fillStyle='#6e4a2d'}};
+ const vertical=(xx,y1,y2)=>{ctx.fillStyle='#493321';ctx.fillRect(xx-5,y1,10,y2-y1);ctx.fillStyle='#9a7045';ctx.fillRect(xx-12,y1,7,y2-y1);ctx.fillStyle='#bd9360';ctx.fillRect(xx+5,y1,7,y2-y1);for(let py=y1;py<=y2;py+=42){ctx.fillStyle='#6e4a2d';ctx.fillRect(xx-17,py-4,34,8);ctx.fillStyle='#c49a64';ctx.fillRect(xx-17,py-3,3,6)}};
+ horizontal(x,right,y);horizontal(x,g1,bottom);horizontal(g2,right,bottom);vertical(x,y,bottom);vertical(right,y,bottom);
+ // Portão duplo aberto, com travessas e postes robustos
+ for(const gx of [g1,g2]){ctx.fillStyle='#4a3020';ctx.fillRect(gx-8,bottom-47,16,53);ctx.fillStyle='#b98a53';ctx.fillRect(gx-5,bottom-45,10,47);ctx.fillStyle='#e0b875';ctx.fillRect(gx-4,bottom-44,3,43)}
+ ctx.save();ctx.translate(f.gateCenter-camera.x,bottom-7);ctx.strokeStyle='#553820';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-f.gateWidth/2+8,0);ctx.lineTo(-f.gateWidth/2+58,-35);ctx.moveTo(f.gateWidth/2-8,0);ctx.lineTo(f.gateWidth/2-58,-35);ctx.stroke();ctx.strokeStyle='#b48750';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-f.gateWidth/2+8,0);ctx.lineTo(-f.gateWidth/2+58,-35);ctx.moveTo(f.gateWidth/2-8,0);ctx.lineTo(f.gateWidth/2-58,-35);ctx.stroke();ctx.restore();
+ // Placa rústica da entrada
+ ctx.fillStyle='#4b3423';ctx.fillRect(f.gateCenter-camera.x-65,bottom-75,130,23);ctx.strokeStyle='#c39a62';ctx.lineWidth=2;ctx.strokeRect(f.gateCenter-camera.x-65,bottom-75,130,23);ctx.fillStyle='#f0d6a5';ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.fillText('VILA DE ÉTER',f.gateCenter-camera.x,bottom-59);
+}
+function fenceBlocked(x,y){
+ const f=villageFence,th=17,insideX=x>f.x&&x<f.x+f.w,insideY=y>f.y&&y<f.y+f.h;
+ if(Math.abs(y-f.y)<th&&x>=f.x-th&&x<=f.x+f.w+th)return true;
+ if(Math.abs(x-f.x)<th&&y>=f.y-th&&y<=f.y+f.h+th)return true;
+ if(Math.abs(x-(f.x+f.w))<th&&y>=f.y-th&&y<=f.y+f.h+th)return true;
+ const gateL=f.gateCenter-f.gateWidth/2,gateR=f.gateCenter+f.gateWidth/2;
+ if(Math.abs(y-(f.y+f.h))<th&&x>=f.x-th&&x<=f.x+f.w+th&&!(x>gateL&&x<gateR))return true;
+ return false;
+}
+\nconst lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
 function statsFor(c){return ({'Guardião':{maxHp:140,maxMana:55,damage:18,speed:175},'Arcanista':{maxHp:90,maxMana:120,damage:27,speed:185},'Rastreador':{maxHp:105,maxMana:75,damage:22,speed:215},'Druida':{maxHp:120,maxMana:100,damage:20,speed:185}})[c]||{maxHp:100,maxMana:70,damage:20,speed:180}}
 function makeMobs(){mobs=[];for(let i=0;i<30;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<30&&(Math.hypot(x-1600,y-1230)<430||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
@@ -64,7 +86,7 @@ function sellItem(i){const it=player.inventory.splice(i,1)[0];if(!it)return;play
 function updateBuildingPrompt(){let found=null,best=105;for(const h of houses){const d=Math.hypot(player.x-(h.x+h.w/2),player.y-(h.y+h.h+28));if(d<best){best=d;found=h}}nearHouse=found;if(found){$('interact-button').classList.remove('hidden');$('interact-button').textContent='ENTRAR · '+found.name}else $('interact-button').classList.add('hidden')}
 function interact(){if($('building-modal')&&!$('building-modal').classList.contains('hidden'))return;if(nearHouse){openBuilding(nearHouse);return}talk()}
 function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hypot(g.x-player.x,g.y-player.y);if(d<dist){dist=d;nearest=g}}if(nearest)showToast(nearest.name+': '+nearest.talk);else showToast('Aproxime-se de um guarda para conversar.')}
-function blocked(x,y){for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
+function blocked(x,y){if(fenceBlocked(x,y))return true;for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
 function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;if(! $('building-modal').classList.contains('hidden')){draw(now);drawMini();requestAnimationFrame(loop);return}if(deathAt){camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop);return}let dx=joyX,dy=joyY;if(keys.has('a')||keys.has('ArrowLeft'))dx--;if(keys.has('d')||keys.has('ArrowRight'))dx++;if(keys.has('w')||keys.has('ArrowUp'))dy--;if(keys.has('s')||keys.has('ArrowDown'))dy++;if(Math.abs(dx)>0.12||Math.abs(dy)>0.12){if(Math.abs(dx)>Math.abs(dy))player.direction=dx<0?'left':'right';else player.direction=dy<0?'up':'down'}movePlayer(dx,dy,dt);movingNow=dx!==0||dy!==0;updateBuildingPrompt();player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
  for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
@@ -78,7 +100,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);
+ drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
@@ -95,7 +117,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  }
  ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-94);
  if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,54,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
-function drawMini(){mctx.fillStyle='#244b34';mctx.fillRect(0,0,mini.width,mini.height);mctx.fillStyle='#806544';mctx.fillRect(0,mini.height*.52-2,mini.width,4);for(const l of lakes){mctx.fillStyle='#4389a4';mctx.beginPath();mctx.ellipse(l.x/W*mini.width,l.y/H*mini.height,l.rx/W*mini.width,l.ry/H*mini.height,0,0,Math.PI*2);mctx.fill()}mctx.fillStyle='#d6b47a';for(const h of houses)mctx.fillRect(h.x/W*mini.width-3,h.y/H*mini.height-3,6,6);mctx.fillStyle='#fff';mctx.fillRect(player.x/W*mini.width-3,player.y/H*mini.height-3,6,6);mctx.strokeStyle='#fff';mctx.strokeRect(camera.x/W*mini.width,camera.y/H*mini.height,VIEW.w/W*mini.width,VIEW.h/H*mini.height)}
+function drawMini(){mctx.fillStyle='#244b34';mctx.fillRect(0,0,mini.width,mini.height);mctx.fillStyle='#806544';mctx.fillRect(0,mini.height*.52-2,mini.width,4);for(const l of lakes){mctx.fillStyle='#4389a4';mctx.beginPath();mctx.ellipse(l.x/W*mini.width,l.y/H*mini.height,l.rx/W*mini.width,l.ry/H*mini.height,0,0,Math.PI*2);mctx.fill()}mctx.strokeStyle='#c49a64';mctx.lineWidth=2;mctx.strokeRect(villageFence.x/W*mini.width,villageFence.y/H*mini.height,villageFence.w/W*mini.width,villageFence.h/H*mini.height);mctx.fillStyle='#d6b47a';for(const h of houses)mctx.fillRect(h.x/W*mini.width-3,h.y/H*mini.height-3,6,6);mctx.fillStyle='#fff';mctx.fillRect(player.x/W*mini.width-3,player.y/H*mini.height-3,6,6);mctx.strokeStyle='#fff';mctx.strokeRect(camera.x/W*mini.width,camera.y/H*mini.height,VIEW.w/W*mini.width,VIEW.h/H*mini.height)}
 function continueAfterDeath(){if(!deathAt||!player)return;deathAt=0;player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;camera.x=player.x-VIEW.w/2;camera.y=player.y-VIEW.h/2;keys.clear();updateHud();showToast('Você renasceu na Vila de Éter.');save()}
 canvas.addEventListener('pointerdown',e=>{if(!deathAt)return;const r=canvas.getBoundingClientRect(),sx=canvas.width/r.width,sy=canvas.height/r.height,px=(VIEW.w-430)/2,py=(VIEW.h-190)/2,bx=px+115,by=py+128;if((e.clientX-r.left)*sx>=bx&&(e.clientX-r.left)*sx<=bx+200&&(e.clientY-r.top)*sy>=by&&(e.clientY-r.top)*sy<=by+46)continueAfterDeath()});
 const joystick=$('joystick'),stick=$('joystick-stick');
