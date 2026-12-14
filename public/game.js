@@ -23,27 +23,48 @@ const houses=[
 {x:1790,y:1515,w:150,h:108,name:'Alfaiataria',color:'#956a68',shop:'ROUPAS',sign:'#80505a'}
 ];
 
-const villageFence={x:1120,y:820,w:1100,h:950,gateCenter:1670,gateWidth:190};
+
+const villageFence={x:1120,y:820,w:1100,h:950,gateWidth:190};
+const gateGuards=[
+ {x:1620,y:865,name:'Guarda Norte 1',dir:'down',talk:'O portão norte está protegido.'},
+ {x:1720,y:865,name:'Guarda Norte 2',dir:'down',talk:'Fique atento aos Raiders que vêm da floresta.'},
+ {x:1620,y:1725,name:'Guarda Sul 1',dir:'up',talk:'Estamos vigiando a estrada sul.'},
+ {x:1720,y:1725,name:'Guarda Sul 2',dir:'up',talk:'Nenhum invasor passará por aqui.'},
+ {x:1165,y:1250,name:'Guarda Oeste 1',dir:'right',talk:'O portão oeste está sob vigilância.'},
+ {x:1165,y:1340,name:'Guarda Oeste 2',dir:'right',talk:'Avise se avistar Raiders.'},
+ {x:2175,y:1250,name:'Guarda Leste 1',dir:'left',talk:'Estamos protegendo a entrada leste.'},
+ {x:2175,y:1340,name:'Guarda Leste 2',dir:'left',talk:'A vila está segura enquanto estivermos aqui.'}
+];
 function drawFence(){
- const f=villageFence,x=f.x-camera.x,y=f.y-camera.y,right=x+f.w,bottom=y+f.h,g1=f.gateCenter-f.gateWidth/2-camera.x,g2=f.gateCenter+f.gateWidth/2-camera.x;
- const horizontal=(x1,x2,yy)=>{ctx.fillStyle='#493321';ctx.fillRect(x1,yy-5,x2-x1,10);ctx.fillStyle='#9a7045';ctx.fillRect(x1,yy-12,x2-x1,7);ctx.fillStyle='#bd9360';ctx.fillRect(x1,yy-18,x2-x1,5);ctx.fillStyle='#6e4a2d';for(let px=x1;px<=x2;px+=42){ctx.fillRect(px-4,yy-31,8,38);ctx.fillStyle='#c49a64';ctx.fillRect(px-3,yy-31,6,3);ctx.fillStyle='#6e4a2d'}};
- const vertical=(xx,y1,y2)=>{ctx.fillStyle='#493321';ctx.fillRect(xx-5,y1,10,y2-y1);ctx.fillStyle='#9a7045';ctx.fillRect(xx-12,y1,7,y2-y1);ctx.fillStyle='#bd9360';ctx.fillRect(xx+5,y1,7,y2-y1);for(let py=y1;py<=y2;py+=42){ctx.fillStyle='#6e4a2d';ctx.fillRect(xx-17,py-4,34,8);ctx.fillStyle='#c49a64';ctx.fillRect(xx-17,py-3,3,6)}};
- horizontal(x,right,y);horizontal(x,g1,bottom);horizontal(g2,right,bottom);vertical(x,y,bottom);vertical(right,y,bottom);
- // Portão duplo aberto, com travessas e postes robustos
- for(const gx of [g1,g2]){ctx.fillStyle='#4a3020';ctx.fillRect(gx-8,bottom-47,16,53);ctx.fillStyle='#b98a53';ctx.fillRect(gx-5,bottom-45,10,47);ctx.fillStyle='#e0b875';ctx.fillRect(gx-4,bottom-44,3,43)}
- ctx.save();ctx.translate(f.gateCenter-camera.x,bottom-7);ctx.strokeStyle='#553820';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-f.gateWidth/2+8,0);ctx.lineTo(-f.gateWidth/2+58,-35);ctx.moveTo(f.gateWidth/2-8,0);ctx.lineTo(f.gateWidth/2-58,-35);ctx.stroke();ctx.strokeStyle='#b48750';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-f.gateWidth/2+8,0);ctx.lineTo(-f.gateWidth/2+58,-35);ctx.moveTo(f.gateWidth/2-8,0);ctx.lineTo(f.gateWidth/2-58,-35);ctx.stroke();ctx.restore();
- // Placa rústica da entrada
- ctx.fillStyle='#4b3423';ctx.fillRect(f.gateCenter-camera.x-65,bottom-75,130,23);ctx.strokeStyle='#c39a62';ctx.lineWidth=2;ctx.strokeRect(f.gateCenter-camera.x-65,bottom-75,130,23);ctx.fillStyle='#f0d6a5';ctx.font='bold 11px Georgia';ctx.textAlign='center';ctx.fillText('VILA DE ÉTER',f.gateCenter-camera.x,bottom-59);
+ const f=villageFence,L=f.x-camera.x,T=f.y-camera.y,R=L+f.w,B=T+f.h,cx=f.x+f.w/2,cy=f.y+f.h/2,g=f.gateWidth/2;
+ const horizontal=(x1,x2,y)=>{if(x2<=x1)return;ctx.fillStyle='#493321';ctx.fillRect(x1,y-5,x2-x1,10);ctx.fillStyle='#9a7045';ctx.fillRect(x1,y-12,x2-x1,7);ctx.fillStyle='#bd9360';ctx.fillRect(x1,y-18,x2-x1,5);for(let x=x1;x<=x2;x+=42){ctx.fillStyle='#6e4a2d';ctx.fillRect(x-4,y-31,8,38);ctx.fillStyle='#c49a64';ctx.fillRect(x-3,y-31,6,3)}};
+ const vertical=(x,y1,y2)=>{if(y2<=y1)return;ctx.fillStyle='#493321';ctx.fillRect(x-5,y1,10,y2-y1);ctx.fillStyle='#9a7045';ctx.fillRect(x-12,y1,7,y2-y1);ctx.fillStyle='#bd9360';ctx.fillRect(x+5,y1,7,y2-y1);for(let y=y1;y<=y2;y+=42){ctx.fillStyle='#6e4a2d';ctx.fillRect(x-17,y-4,34,8);ctx.fillStyle='#c49a64';ctx.fillRect(x-17,y-3,3,6)}};
+ const gateX1=cx-g,gateX2=cx+g,gateY1=cy-g,gateY2=cy+g;
+ horizontal(L,gateX1-camera.x,T);horizontal(gateX2-camera.x,R,T);
+ horizontal(L,gateX1-camera.x,B);horizontal(gateX2-camera.x,R,B);
+ vertical(L,T,gateY1-camera.y);vertical(L,gateY2-camera.y,B);
+ vertical(R,T,gateY1-camera.y);vertical(R,gateY2-camera.y,B);
+ // Postes e folhas abertas em cada um dos quatro portões
+ const post=(x,y)=>{ctx.fillStyle='#4a3020';ctx.fillRect(x-8,y-24,16,48);ctx.fillStyle='#b98a53';ctx.fillRect(x-5,y-22,10,44);ctx.fillStyle='#e0b875';ctx.fillRect(x-4,y-21,3,42)};
+ post(gateX1-camera.x,T);post(gateX2-camera.x,T);post(gateX1-camera.x,B);post(gateX2-camera.x,B);
+ post(L,gateY1-camera.y);post(L,gateY2-camera.y);post(R,gateY1-camera.y);post(R,gateY2-camera.y);
+ const door=(x,y,dx,dy)=>{ctx.save();ctx.translate(x,y);ctx.strokeStyle='#553820';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(dx,dy);ctx.stroke();ctx.strokeStyle='#b48750';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(dx,dy);ctx.stroke();ctx.restore()};
+ door(gateX1-camera.x,T+3,35,25);door(gateX2-camera.x,T+3,-35,25);
+ door(gateX1-camera.x,B-3,35,-25);door(gateX2-camera.x,B-3,-35,-25);
+ door(L+3,gateY1-camera.y,25,35);door(L+3,gateY2-camera.y,25,-35);
+ door(R-3,gateY1-camera.y,-25,35);door(R-3,gateY2-camera.y,-25,-35);
+ const sign=(x,y,txt)=>{ctx.fillStyle='#4b3423';ctx.fillRect(x-48,y-11,96,20);ctx.strokeStyle='#c39a62';ctx.lineWidth=2;ctx.strokeRect(x-48,y-11,96,20);ctx.fillStyle='#f0d6a5';ctx.font='bold 10px Georgia';ctx.textAlign='center';ctx.fillText(txt,x,y+3)};
+ sign(cx-camera.x,T+48,'VILA DE ÉTER');sign(cx-camera.x,B-48,'VILA DE ÉTER');sign(L+48,cy-camera.y,'ENTRADA');sign(R-48,cy-camera.y,'ENTRADA');
 }
 function fenceBlocked(x,y){
- const f=villageFence,th=17,insideX=x>f.x&&x<f.x+f.w,insideY=y>f.y&&y<f.y+f.h;
- if(Math.abs(y-f.y)<th&&x>=f.x-th&&x<=f.x+f.w+th)return true;
- if(Math.abs(x-f.x)<th&&y>=f.y-th&&y<=f.y+f.h+th)return true;
- if(Math.abs(x-(f.x+f.w))<th&&y>=f.y-th&&y<=f.y+f.h+th)return true;
- const gateL=f.gateCenter-f.gateWidth/2,gateR=f.gateCenter+f.gateWidth/2;
- if(Math.abs(y-(f.y+f.h))<th&&x>=f.x-th&&x<=f.x+f.w+th&&!(x>gateL&&x<gateR))return true;
+ const f=villageFence,th=17,cx=f.x+f.w/2,cy=f.y+f.h/2,g=f.gateWidth/2;
+ if(Math.abs(y-f.y)<th&&x>=f.x-th&&x<=f.x+f.w+th&&Math.abs(x-cx)>g)return true;
+ if(Math.abs(y-(f.y+f.h))<th&&x>=f.x-th&&x<=f.x+f.w+th&&Math.abs(x-cx)>g)return true;
+ if(Math.abs(x-f.x)<th&&y>=f.y-th&&y<=f.y+f.h+th&&Math.abs(y-cy)>g)return true;
+ if(Math.abs(x-(f.x+f.w))<th&&y>=f.y-th&&y<=f.y+f.h+th&&Math.abs(y-cy)>g)return true;
  return false;
 }
+
 
 const lakes=[{x:540,y:600,rx:180,ry:120},{x:2580,y:1660,rx:230,ry:145},{x:850,y:1960,rx:150,ry:95}];
 const guards=[{x:1390,y:1190,name:'Guarda Arven',dir:'right',talk:'A estrada ao norte leva às florestas. Tome cuidado com os slimes!'},{x:1850,y:1190,name:'Guarda Lysa',dir:'left',talk:'A vila é um lugar seguro. Use poções quando sua vida estiver baixa.'},{x:1600,y:940,name:'Sentinela',dir:'down',talk:'Bem-vindo a Vila de Éter, aventureiro!'}];
@@ -101,7 +122,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);
+ drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards)drawGuard(g);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
