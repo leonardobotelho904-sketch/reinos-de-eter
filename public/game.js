@@ -190,7 +190,7 @@ function unloadAtLab(){
  if(!player.carrying)return false;
  const b=carcasses.find(c=>c.id===player.carrying);if(!b){player.carrying=null;return false}
  b.x=lab.x+lab.w/2;b.y=lab.y+lab.h+28;b.carried=false;b.atLab=true;player.carrying=null;
- labWorkers.forEach((w,i)=>{w.phase='fetch';w.targetX=b.x+(i?18:-18);w.targetY=b.y+25;w.bodyId=b.id;w.t=0});
+ const w=labWorkers.find(worker=>worker.phase==='idle')||labWorkers[0];w.phase='fetch';w.targetX=b.x;w.targetY=b.y+25;w.bodyId=b.id;w.t=0;
  showToast('Os ajudantes vão recolher o corpo e levá-lo para dentro.');return true;
 }
 function loadBodyToCart(){
