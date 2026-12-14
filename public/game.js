@@ -345,7 +345,7 @@ joystick.addEventListener('pointerdown',e=>{if(deathAt)return;e.preventDefault()
 joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preventDefault();moveJoystick(e)}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>joystick.addEventListener(t,resetJoystick));
 $('join-button').addEventListener('click',start);
-$('interact-button').addEventListener('click',()=>{if(nearHouse)openBuilding(nearHouse)});
+$('interact-button').addEventListener('click',()=>{if(nearHouse===lab)openLabPanel();else if(nearHouse===vault)openVaultPanel();else if(nearHouse)openBuilding(nearHouse)});
 $('building-close').addEventListener('click',()=>$('building-modal').classList.add('hidden'));
 document.querySelectorAll('[data-shop-tab]').forEach(b=>b.addEventListener('click',()=>{ $('building-modal').dataset.tab=b.dataset.shopTab;renderBuildingItems(b.dataset.shopTab)}));
 $('building-items').addEventListener('click',e=>{const buy=e.target.closest('[data-buy]'),sell=e.target.closest('[data-sell]');if(buy)buyItem(Number(buy.dataset.buy));if(sell)sellItem(Number(sell.dataset.sell));if(e.target.closest('[data-lab-upgrade]')){const cost=100*labUpgrade;if(player.gold>=cost){player.gold-=cost;labUpgrade++;showToast('Laboratório melhorado para nível '+labUpgrade);renderLabPanel();updateHud();save()}else showToast('Ouro insuficiente!')}const craft=e.target.closest('[data-craft]');if(craft)craftLab(craft.dataset.craft)});
