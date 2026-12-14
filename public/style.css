@@ -23,3 +23,25 @@
 .hud{margin-top:8px;border-radius:5px;border:1px solid #796747}
 @media(min-width:651px){.mobile-controls{display:flex;max-width:520px;margin:auto}.mobile-controls .joystick-ring{width:104px;height:104px}}
 @media(max-width:650px){.mobile-controls{display:flex}.game-wrap{touch-action:pan-y}.mobile-controls .joystick-ring{width:112px;height:112px}.mobile-controls .joystick-stick{width:48px;height:48px}}
+
+/* Janelas de interação com construções */
+.interact-button{position:absolute;z-index:6;left:50%;bottom:145px;transform:translateX(-50%);padding:11px 15px;border:1px solid #e2c58c;border-radius:3px;background:#4d3a27eF;color:#ffedc7;font-size:.72rem;box-shadow:0 3px 12px #0009;white-space:nowrap}
+.interact-button.hidden{display:none}
+.building-modal{position:absolute;z-index:10;inset:0;background:#070c0bd9;display:flex;align-items:center;justify-content:center;padding:12px}
+.building-modal.hidden{display:none}
+.building-window{width:min(100%,430px);max-height:88%;display:flex;flex-direction:column;background:#111b18;border:2px solid #947747;box-shadow:0 8px 35px #000d;color:#e9e0ca}
+.building-window header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#202923;border-bottom:1px solid #806744}
+.building-window header small{font-size:.58rem;letter-spacing:2px;color:#c8a76c}
+.building-window h2{margin:2px 0 0;font-family:Georgia,serif;font-size:1.15rem;color:#f0d39a}
+.building-window header button{padding:5px 10px;background:#493b2b;color:#f5dfb4;border:1px solid #9c8050}
+#building-description{margin:0;padding:12px;font: .78rem/1.45 Georgia,serif;color:#c8c4b3;min-height:62px;border-bottom:1px solid #3f493f}
+.building-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:7px;background:#18231e}
+.building-tabs button{border:1px solid #5c5945;border-radius:2px;background:#343b32;color:#d8c9a7;font-size:.75rem}
+.building-tabs button.active{background:#79613b;color:#fff0c8;border-color:#c5a66d}
+.building-items{padding:8px;overflow:auto;min-height:130px}
+.shop-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;margin-bottom:5px;background:#202a24;border:1px solid #414a3c}
+.shop-item div{display:flex;flex-direction:column;gap:3px;min-width:0}.shop-item b{font: bold .76rem Georgia,serif;color:#e9d6a9}.shop-item small{font-size:.63rem;color:#b8b9a9}
+.shop-item button{flex-shrink:0;padding:7px 9px;border-radius:2px;border:1px solid #c3a36a;background:#6e5838;color:#fff0cf;font-size:.65rem}
+.shop-empty{padding:22px;text-align:center;color:#aaa995;font-size:.75rem}
+.building-window footer{padding:9px 12px;background:#202923;border-top:1px solid #806744;color:#e4c785;font-size:.72rem;text-align:right}
+@media(max-width:650px){.interact-button{bottom:138px}.building-window{max-height:90%}}
