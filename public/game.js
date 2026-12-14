@@ -81,14 +81,14 @@ function spawnRaiders(now){
  {x:1040,y:1250,tx:1165,ty:1250},{x:1040,y:1340,tx:1165,ty:1340},
  {x:2300,y:1250,tx:2175,ty:1250},{x:2300,y:1340,tx:2175,ty:1340}
  ];
- gates.forEach((p,i)=>raiders.push({id:now+i,x:p.x+(rand()-.5)*36,y:p.y+(rand()-.5)*36,hp:65,maxHp:65,damage:6,level:1,speed:38,attackAt:0,alive:true,targetX:p.tx,targetY:p.ty,gate:i}));
+ const wave=(window.raidWave=(window.raidWave||0)+1),count= Math.min(3+wave,8);gates.slice(0,count).forEach((p,i)=>raiders.push({id:now+i,x:monsterCamp.x+monsterCamp.w/2+(rand()-.5)*80,y:monsterCamp.y+monsterCamp.h+(rand()-.5)*35,hp:65+wave*12,maxHp:65+wave*12,damage:6+Math.floor(wave/2),level:wave,speed:24+Math.min(10,wave),attackAt:0,alive:true,targetX:p.tx,targetY:p.ty,gate:i}));
  showToast('Raiders estão atacando os portões!');
 }
 function guardLevelUp(g){
  while(g.xp>=g.level*25){g.xp-=g.level*25;g.level++;g.maxHp+=18;g.hp=g.maxHp;g.damage+=3;showToast(g.name+' alcançou o nível '+g.level+'!')}
 }
 function updateRaidBattle(now,dt){
- if(now>=raidSpawnAt){spawnRaiders(now);raidSpawnAt=now+30000}
+ if(now>=raidSpawnAt){spawnRaiders(now);raidSpawnAt=now+55000+rand()*30000}
  for(const g of gateGuards){
   if(g.respawnAt&&now>=g.respawnAt){g.hp=g.maxHp;g.respawnAt=0;g.x=g.baseX;g.y=g.baseY;showToast(g.name+' voltou à defesa!')}
   if(g.hp<=0)continue;
@@ -116,10 +116,140 @@ function drawRaiders(now){
   ctx.fillStyle='#17130f';ctx.fillRect(x-13,y-34,26,4);ctx.fillStyle='#c84d42';ctx.fillRect(x-13,y-34,26*Math.max(0,r.hp/r.maxHp),4);ctx.fillStyle='#f0d5bd';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Raider Nv. '+r.level,x,y-39);
  }
 }
+
+/* Fauna, aldeia dos monstros, laboratório e transporte de carcaças */
+const lab={x:1240,y:1480,w:180,h:125,name:'Laboratório de Anatomia',color:'#74634b',shop:'LABORATÓRIO',sign:'#526b58'};
+houses.push(lab);
+const wildTypes={
+ wolf:{label:'Lobo',hp:48,damage:8,speed:48,xp:16,gold:3,loot:[['Pele de lobo',2],['Presa',1],['Couro',1]],color:'#92969a'},
+ boar:{label:'Javali',hp:72,damage:12,speed:34,xp:22,gold:5,loot:[['Presa de javali',2],['Carne',2],['Couro grosso',1]],color:'#936044'},
+ bear:{label:'Urso',hp:125,damage:18,speed:27,xp:38,gold:9,loot:[['Pele grossa',2],['Garra de urso',2],['Carne',3]],color:'#76513d'}
+};
+let wildlife=[],carcasses=[],cart={x:1460,y:1545,w:66,h:42,bodies:[],moving:false},labWorkers=[
+ {x:1280,y:1450,name:'Pesquisador',role:'researcher',phase:'idle',t:0},
+ {x:1360,y:1450,name:'Anatomista',role:'anatomist',phase:'idle',t:0}
+],labStock={},labProcessed=0,labUpgrade=1,labActionAt=0,monsterCamp={x:260,y:260,w:470,h:390};
+function makeWildlife(){
+ wildlife=[];
+ const spots=[
+  ['wolf',900,420],['wolf',1040,560],['wolf',650,930],['wolf',2500,650],
+  ['boar',780,1750],['boar',2600,1950],['boar',2450,950],
+  ['bear',450,2050],['bear',2850,450],['bear',2750,2100]
+ ];
+ spots.forEach((s,i)=>{const t=wildTypes[s[0]];wildlife.push({id:'wild-'+i,type:s[0],x:s[1],y:s[2],hp:t.hp,maxHp:t.hp,alive:true,dir:rand()*6.28,nextHit:0,hit:0,aggro:false,attackAt:0})});
+}
+function spawnWildCarcass(m){
+ const t=wildTypes[m.type];carcasses.push({id:'body-'+Date.now()+'-'+Math.floor(rand()*99999),type:m.type,label:t.label,x:m.x,y:m.y,created:performance.now(),loaded:false});
+}
+function dropCreatureLoot(type){
+ const t=wildTypes[type];for(const [name,count] of t.loot){const amount=count+(rand()<.28?1:0);const old=labStock[name]||0;labStock[name]=old+amount}
+}
+function drawWildlife(){
+ for(const m of wildlife){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-55||y<-55||x>VIEW.w+55||y>VIEW.h+55)continue;
+  ctx.fillStyle='#1d211b';ctx.beginPath();ctx.ellipse(x,y+11,m.type==='bear'?22:17,6,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=m.hit>performance.now()?'#fff1b4':wildTypes[m.type].color;
+  if(m.type==='wolf'){ctx.beginPath();ctx.ellipse(x,y,19,11,-.12,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(x+10,y-5);ctx.lineTo(x+22,y-12);ctx.lineTo(x+18,y+2);ctx.fill();ctx.fillRect(x-13,y+8,5,10);ctx.fillRect(x+5,y+8,5,10)}
+  else if(m.type==='boar'){ctx.beginPath();ctx.ellipse(x,y,20,14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8d2ae';ctx.fillRect(x+12,y+1,7,3);ctx.fillRect(x+12,y+6,7,3);ctx.fillStyle='#50382c';ctx.fillRect(x-13,y+10,6,9);ctx.fillRect(x+7,y+10,6,9)}
+  else{ctx.beginPath();ctx.ellipse(x,y,23,19,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x+13,y-12,11,0,Math.PI*2);ctx.fill();ctx.fillRect(x-17,y+8,9,13);ctx.fillRect(x+8,y+8,9,13)}
+  ctx.fillStyle='#f1e6cf';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(wildTypes[m.type].label,x,y-27);
+  ctx.fillStyle='#17130f';ctx.fillRect(x-17,y-34,34,4);ctx.fillStyle='#c94f45';ctx.fillRect(x-17,y-34,34*Math.max(0,m.hp/m.maxHp),4);
+ }
+}
+function drawCarcass(b){
+ const x=b.x-camera.x,y=b.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)return;
+ ctx.save();ctx.globalAlpha=.86;ctx.fillStyle='#211b16';ctx.beginPath();ctx.ellipse(x,y+5,18,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=b.type==='wolf'?'#85898b':b.type==='boar'?'#86583f':'#694936';ctx.fillRect(x-14,y-9,28,15);ctx.fillStyle='#c8b79b';ctx.fillRect(x+8,y-7,8,8);ctx.restore();
+ ctx.fillStyle='#f4e6c9';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(b.loaded?'Na carroça':'Corpo: '+b.label,x,y-15);
+}
+function drawCart(){
+ const x=cart.x-camera.x,y=cart.y-camera.y;ctx.fillStyle='#33251b';ctx.fillRect(x-31,y+17,62,5);ctx.fillStyle='#80552e';ctx.fillRect(x-31,y-9,62,27);ctx.strokeStyle='#d0a36a';ctx.lineWidth=3;ctx.strokeRect(x-31,y-9,62,27);ctx.fillStyle='#32251b';ctx.beginPath();ctx.arc(x-22,y+22,7,0,Math.PI*2);ctx.arc(x+22,y+22,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b78b56';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+25,y-5);ctx.lineTo(x+48,y+9);ctx.stroke();
+ cart.bodies.forEach((b,i)=>{ctx.fillStyle=b.type==='wolf'?'#92969a':b.type==='boar'?'#936044':'#76513d';ctx.fillRect(x-23+(i%3)*15,y-7-Math.floor(i/3)*8,13,9)});
+ ctx.fillStyle='#fff0cf';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Carroça '+cart.bodies.length+'/4',x,y-18);
+}
+function drawMonsterCamp(){
+ const c=monsterCamp,x=c.x-camera.x,y=c.y-camera.y;ctx.fillStyle='#443027';ctx.fillRect(x,y,c.w,c.h);ctx.strokeStyle='#76523a';ctx.lineWidth=10;ctx.strokeRect(x,y,c.w,c.h);
+ for(let px=0;px<c.w;px+=35){ctx.fillStyle='#9a7048';ctx.fillRect(x+px,y-5,8,15);ctx.fillRect(x+px,y+c.h-10,8,15)}
+ for(let py=0;py<c.h;py+=35){ctx.fillRect(x-5,y+py,15,8);ctx.fillRect(x+c.w-10,y+py,15,8)}
+ const hut=(hx,hy,w,h,color)=>{ctx.fillStyle='#241b17';ctx.fillRect(x+hx,y+hy+10,w,h);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x+hx-8,y+hy+12);ctx.lineTo(x+hx+w/2,y+hy-20);ctx.lineTo(x+hx+w+8,y+hy+12);ctx.fill();ctx.fillStyle='#b49a70';ctx.fillRect(x+hx+w/2-8,y+hy+h-15,16,25)};
+ hut(65,70,105,75,'#594334');hut(260,85,120,85,'#674334');hut(160,235,130,85,'#4f3c32');
+ ctx.fillStyle='#f0c68b';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.fillText('ACAMPAMENTO DOS MONSTROS',x+c.w/2,y+28);
+}
+function drawLabWorkers(now){
+ for(const w of labWorkers){const x=w.x-camera.x,y=w.y-camera.y;ctx.fillStyle='#26352a';ctx.fillRect(x-8,y+8,16,5);ctx.fillStyle=w.role==='researcher'?'#6b91a0':'#b1b6a0';ctx.fillRect(x-8,y-12,16,21);ctx.fillStyle='#d7b38c';ctx.fillRect(x-6,y-21,12,10);ctx.fillStyle='#47372b';ctx.fillRect(x-7,y-24,14,5);ctx.fillStyle='#fff0d0';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(w.name,x,y-29);
+  if(w.phase==='work'){ctx.strokeStyle='#e6d4a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+8,y-4);ctx.lineTo(x+15+Math.sin(now/100)*3,y+5);ctx.stroke()}
+ }
+}
+function nearestCarcass(){let b=null,d=82;for(const c of carcasses){if(c.loaded)continue;const n=Math.hypot(c.x-player.x,c.y-player.y);if(n<d){d=n;b=c}}return b}
+function carryBody(){
+ const b=nearestCarcass();if(!b){showToast('Aproxime-se de um corpo para recolhê-lo.');return}
+ if(player.carrying){showToast('Você já está carregando um corpo.');return}
+ player.carrying=b.id;b.carried=true;showToast('Você colocou '+b.label+' nas costas. Leve ao laboratório ou à carroça.');
+}
+function unloadAtLab(){
+ if(!player.carrying)return false;
+ const b=carcasses.find(c=>c.id===player.carrying);if(!b){player.carrying=null;return false}
+ b.x=lab.x+lab.w/2;b.y=lab.y+lab.h+28;b.carried=false;b.atLab=true;player.carrying=null;
+ labWorkers.forEach((w,i)=>{w.phase='fetch';w.targetX=b.x+(i?18:-18);w.targetY=b.y+25;w.bodyId=b.id;w.t=0});
+ showToast('Os ajudantes vão recolher o corpo e levá-lo para dentro.');return true;
+}
+function loadBodyToCart(){
+ const b=nearestCarcass();if(!b){showToast('Não há corpo perto da carroça.');return}
+ if(cart.bodies.length>=4){showToast('A carroça está cheia.');return}
+ b.loaded=true;b.carried=false;cart.bodies.push(b);if(player.carrying===b.id)player.carrying=null;showToast('Corpo colocado na carroça ('+cart.bodies.length+'/4).');
+}
+function startCartDelivery(){
+ if(!cart.bodies.length){showToast('A carroça está vazia.');return}
+ cart.moving=true;cart.targetX=lab.x+lab.w+35;cart.targetY=lab.y+lab.h+20;showToast('Levando a carroça até o laboratório...');
+}
+function processLabBodies(now,dt){
+ for(const w of labWorkers){
+  if(w.phase==='fetch'){
+   const dx=w.targetX-w.x,dy=w.targetY-w.y,d=Math.hypot(dx,dy);
+   if(d>5){w.x+=dx/d*72*dt;w.y+=dy/d*72*dt}
+   else{w.phase='carry';w.t=now;w.x=lab.x+lab.w/2+(w.role==='researcher'?-20:20);w.y=lab.y+lab.h+5}
+  }else if(w.phase==='carry'){
+   const b=carcasses.find(c=>c.id===w.bodyId);if(b){b.x=w.x;b.y=w.y+5}
+   const tx=lab.x+lab.w/2+(w.role==='researcher'?-25:25),ty=lab.y+45;
+   const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);if(d>4){w.x+=dx/d*62*dt;w.y+=dy/d*62*dt}else{w.phase='inside';w.t=now;if(b){b.inside=true;b.x=lab.x+70+(w.role==='researcher'?0:55);b.y=lab.y+62}}}
+  else if(w.phase==='inside'&&now-w.t>2400){const b=carcasses.find(c=>c.id===w.bodyId);if(b){dropCreatureLoot(b.type);carcasses=carcasses.filter(c=>c.id!==b.id);labProcessed++;showToast(w.name+' concluiu a análise: materiais adicionados ao estoque.')}w.phase='idle';w.bodyId=null}
+ }
+ if(cart.moving){const dx=cart.targetX-cart.x,dy=cart.targetY-cart.y,d=Math.hypot(dx,dy);if(d>5){cart.x+=dx/d*105*dt;cart.y+=dy/d*105*dt;cart.followPlayer=true}else{cart.moving=false;const delivered=cart.bodies.splice(0);delivered.forEach((b,i)=>{b.loaded=false;b.x=lab.x+lab.w/2+i*13;b.y=lab.y+lab.h+25;labWorkers[i%2].phase='fetch';labWorkers[i%2].targetX=b.x;labWorkers[i%2].targetY=b.y;labWorkers[i%2].bodyId=b.id;labWorkers[i%2].t=0});showToast('Os ajudantes estão descarregando a carroça!')}}
+}
+function interactLabSystems(){
+ const dLab=Math.hypot(player.x-(lab.x+lab.w/2),player.y-(lab.y+lab.h+25));
+ const dCart=Math.hypot(player.x-cart.x,player.y-cart.y);
+ if(player.carrying&&dLab<115){unloadAtLab();return true}
+ if(dCart<95){if(nearestCarcass()){loadBodyToCart();return true}if(cart.bodies.length){startCartDelivery();return true}}
+ if(nearestCarcass()){carryBody();return true}
+ if(dLab<145){openLabPanel();return true}
+ return false;
+}
+function openLabPanel(){
+ nearHouse=lab;const modal=$('building-modal');modal.classList.remove('hidden');$('building-title').textContent='Laboratório de Anatomia';$('building-description').textContent='Pesquisador e anatomista recebem carcaças, fazem a dissecação e armazenam recursos para fabricação.';modal.dataset.tab='buy';renderLabPanel();
+}
+function renderLabPanel(){
+ const box=$('building-items');$('building-footer').textContent='Corpos processados: '+labProcessed+' · Nível do laboratório: '+labUpgrade;
+ box.innerHTML='<div class="shop-item"><div><b>Estoque de materiais</b><small>'+Object.entries(labStock).map(([k,v])=>k+': '+v).join(' · ')+'</small></div></div>'+
+ '<div class="shop-item"><div><b>Melhorar laboratório</b><small>Ferramentas melhores, análise mais rápida e chance extra de materiais. Custo: '+(100*labUpgrade)+' ouro.</small></div><button data-lab-upgrade>Melhorar</button></div>'+
+ '<div class="shop-item"><div><b>Receitas de fabricação</b><small>Adaga de presa (2 Presas + 2 Couros); Armadura de pele (5 Peles + 3 Couros); Tônico (2 Essências + 2 Géis).</small></div><button data-craft="dagger">Adaga</button></div>'+
+ '<div class="shop-item"><div><b>Armadura de pele</b><small>5 Peles de lobo + 3 Couros grossos.</small></div><button data-craft="armor">Fabricar</button></div>'+
+ '<div class="shop-item"><div><b>Tônico de essência</b><small>2 Essências + 2 Géis (receita de criaturas especiais).</small></div><button data-craft="tonic">Fabricar</button></div>';
+}
+function craftLab(kind){
+ const recipes={dagger:{cost:{'Presa':2,'Couro':2},name:'Adaga de presa'},armor:{cost:{'Pele de lobo':5,'Couro grosso':3},name:'Armadura de pele'},tonic:{cost:{'Essência':2,'Gel':2},name:'Tônico de essência'}},r=recipes[kind];if(!r)return;
+ for(const [n,q] of Object.entries(r.cost)){if((labStock[n]||0)<q){showToast('Materiais insuficientes para '+r.name+'.');return}}
+ for(const [n,q] of Object.entries(r.cost))labStock[n]-=q;
+ player.inventory.push({name:r.name,type:'crafted',sell:35});if(kind==='dagger')player.damage+=5;if(kind==='armor')player.maxHp+=25;showToast(r.name+' fabricada!');save();renderLabPanel();updateHud();
+}
+function drawPlayerCarry(now,x,y){
+ if(!player.carrying)return;const b=carcasses.find(c=>c.id===player.carrying);if(!b)return;
+ ctx.fillStyle=b.type==='wolf'?'#92969a':b.type==='boar'?'#936044':'#76513d';ctx.save();ctx.translate(x,y-54);ctx.rotate(Math.sin(now/160)*.06);ctx.fillRect(-17,-7,34,13);ctx.fillStyle='#d4c1a5';ctx.fillRect(11,-6,8,8);ctx.restore();
+}
+
 function statsFor(c){return ({'Guardião':{maxHp:140,maxMana:55,damage:18,speed:175},'Arcanista':{maxHp:90,maxMana:120,damage:27,speed:185},'Rastreador':{maxHp:105,maxMana:75,damage:22,speed:215},'Druida':{maxHp:120,maxMana:100,damage:20,speed:185}})[c]||{maxHp:100,maxMana:70,damage:20,speed:180}}
-function makeMobs(){mobs=[];for(let i=0;i<30;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<30&&(Math.hypot(x-1600,y-1230)<430||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
+function makeMobs(){mobs=[];makeWildlife();for(let i=0;i<30;i++){let x,y,tries=0;do{x=100+rand()*(W-200);y=100+rand()*(H-200);tries++}while(tries<30&&(Math.hypot(x-1600,y-1230)<430||lakes.some(l=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2<1)));mobs.push({id:i,x,y,hp:34,maxHp:34,dir:rand()*6.28,alive:true,hit:0,nextHit:0})}}
 function start(){const name=$('player-name').value.trim().slice(0,16)||'Aventureiro',cls=$('player-class').value,s=statsFor(cls);let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE)||localStorage.getItem('reinos-eter-solo-v1')||'null')}catch{}
- player={name,className:cls,x:1600,y:1170,direction:'down',hp:s.maxHp,maxHp:s.maxHp,mana:s.maxMana,maxMana:s.maxMana,damage:s.damage,speed:s.speed,xp:0,level:1,gold:0,potions:3,inventory:[]};if(saved&&saved.className===cls){player={...player,...saved,name};player.maxHp=s.maxHp;player.maxMana=s.maxMana;player.damage=s.damage;player.speed=s.speed;player.hp=Math.min(player.hp,player.maxHp);player.mana=Math.min(player.mana??player.maxMana,player.maxMana);player.potions=player.potions??3;player.inventory=player.inventory||[]}
+ player={name,className:cls,x:1600,y:1170,direction:'down',hp:s.maxHp,maxHp:s.maxHp,mana:s.maxMana,maxMana:s.maxMana,damage:s.damage,speed:s.speed,xp:0,level:1,gold:0,potions:3,inventory:[]};if(saved&&saved.className===cls){player={...player,...saved,name};player.maxHp=s.maxHp;player.maxMana=s.maxMana;player.damage=s.damage;player.speed=s.speed;player.hp=Math.min(player.hp,player.maxHp);player.mana=Math.min(player.mana??player.maxMana,player.maxMana);player.potions=player.potions??3;player.inventory=player.inventory||[];player.carrying=player.carrying||null}
  $('login-panel').classList.add('hidden');$('game-panel').classList.remove('hidden');$('hero-name').textContent=player.name;makeMobs();resetDefenders();updateHud();running=true;last=performance.now();requestAnimationFrame(loop);showToast('Você chegou à Vila de Éter!')}
 function save(){if(!player)return;try{localStorage.setItem(SAVE,JSON.stringify(player));showToast('Progresso salvo!')}catch{showToast('Não foi possível salvar neste aparelho.')}}
 function showToast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
@@ -137,9 +267,9 @@ function renderCharacterMenu(tab='status'){
 }
 function openCharacterMenu(tab='status'){const p=$('character-menu');p.dataset.tab=tab;p.classList.remove('hidden');renderCharacterMenu(tab)}
 function gainXp(n){player.xp+=n;while(player.xp>=player.level*30){player.xp-=player.level*30;player.level++;player.maxHp+=10;player.maxMana+=6;player.hp=player.maxHp;player.mana=player.maxMana;player.damage+=3;showToast('Nível '+player.level+' alcançado!')}updateHud()}
-function attack(){if(!player||!running||performance.now()<attackUntil)return;attackUntil=performance.now()+360;const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.direction];for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy);if(dist<78&&(dx*d[0]+dy*d[1])>-20){m.hp-=player.damage;m.hit=performance.now()+180;if(m.hp<=0){m.alive=false;player.gold+=3+Math.floor(rand()*6);gainXp(12);showToast('Monstro derrotado! +12 XP')}}}}
-function potion(){if(!player||player.potions<=0){showToast('Você não tem poções!');return}if(player.hp>=player.maxHp){showToast('Sua vida já está cheia.');return}player.potions--;player.hp=Math.min(player.maxHp,player.hp+55);updateHud();showToast('Poção usada: +55 de vida');save()}
-function magic(){if(!player||player.mana<25){showToast('Mana insuficiente!');return}player.mana-=25;let hit=0;for(const m of mobs){if(!m.alive)continue;if(Math.hypot(m.x-player.x,m.y-player.y)<145){m.hp-=player.damage*1.6;m.hit=performance.now()+220;hit++;if(m.hp<=0){m.alive=false;player.gold+=4;gainXp(15)}}}updateHud();showToast(hit?'Explosão arcana atingiu '+hit+' inimigo(s)!':'A magia não encontrou inimigos.');save()}
+function attack(){if(!player||!running||player.carrying||performance.now()<attackUntil)return;attackUntil=performance.now()+360;const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.direction];for(const m of mobs){if(!m.alive)continue;const dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy);if(dist<78&&(dx*d[0]+dy*d[1])>-20){m.hp-=player.damage;m.hit=performance.now()+180;if(m.hp<=0){m.alive=false;player.gold+=3+Math.floor(rand()*6);gainXp(12);carcasses.push({id:'slime-'+Date.now(),type:'slime',label:'Slime',x:m.x,y:m.y,created:performance.now()});showToast('Monstro derrotado! +12 XP')}}}for(const m of wildlife){if(!m.alive)continue;const dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy);if(dist<190)m.aggro=true;if(m.aggro&&dist>30){m.x-=dx/(dist||1)*wildTypes[m.type].speed*.7*(1/60);m.y-=dy/(dist||1)*wildTypes[m.type].speed*.7*(1/60)}if(dist<78&&(dx*d[0]+dy*d[1])>-20){m.hp-=player.damage;m.hit=performance.now()+180;if(m.hp<=0){m.alive=false;player.gold+=wildTypes[m.type].gold;gainXp(wildTypes[m.type].xp);spawnWildCarcass(m);showToast(wildTypes[m.type].label+' derrotado!')}}}}
+function potion(){if(!player||player.carrying||player.potions<=0){showToast('Você não tem poções!');return}if(player.hp>=player.maxHp){showToast('Sua vida já está cheia.');return}player.potions--;player.hp=Math.min(player.maxHp,player.hp+55);updateHud();showToast('Poção usada: +55 de vida');save()}
+function magic(){if(!player||player.carrying||player.mana<25){showToast('Mana insuficiente!');return}player.mana-=25;let hit=0;for(const m of mobs){if(!m.alive)continue;if(Math.hypot(m.x-player.x,m.y-player.y)<145){m.hp-=player.damage*1.6;m.hit=performance.now()+220;hit++;if(m.hp<=0){m.alive=false;player.gold+=4;gainXp(15)}}}updateHud();showToast(hit?'Explosão arcana atingiu '+hit+' inimigo(s)!':'A magia não encontrou inimigos.');save()}
 const shopCatalog={
  'Taverna':{desc:'Descanse, recupere suas forças e converse com os viajantes.',items:[['Refeição do viajante','Recupera 35 de vida',12,'food'],['Quarto na taverna','Recupera vida e mana',25,'rest']]},
  'Casa do Ferreiro':{desc:'Armas e equipamentos preparados pelo ferreiro da vila.',items:[['Espada de ferro','Aumenta o dano em +4',85,'sword'],['Escudo de madeira','Aumenta a resistência',60,'shield']]},
@@ -149,17 +279,17 @@ const shopCatalog={
  'Armazém':{desc:'Materiais e itens diversos.',items:[['Madeira','Material de construção',8,'wood'],['Pedra','Material de construção',8,'stone']]},
  'Salão da Vila':{desc:'O centro de avisos e serviços da vila.',items:[['Quadro de missões','Em breve: missões da vila',0,'notice']]}
 };
-function openBuilding(h){if(!h)return;nearHouse=h;const modal=$('building-modal');modal.classList.remove('hidden');$('building-title').textContent=h.name;$('building-description').textContent=shopCatalog[h.name]?.desc||'Entre e conheça este lugar.';modal.dataset.tab='buy';renderBuildingItems('buy');}
+function openBuilding(h){if(!h)return;if(h===lab){openLabPanel();return}nearHouse=h;const modal=$('building-modal');modal.classList.remove('hidden');$('building-title').textContent=h.name;$('building-description').textContent=shopCatalog[h.name]?.desc||'Entre e conheça este lugar.';modal.dataset.tab='buy';renderBuildingItems('buy');}
 function renderBuildingItems(tab){const h=nearHouse;if(!h)return;const box=$('building-items'),catalog=shopCatalog[h.name]?.items||[];$('building-footer').textContent='Ouro: '+player.gold;document.querySelectorAll('[data-shop-tab]').forEach(b=>b.classList.toggle('active',b.dataset.shopTab===tab));if(tab==='buy'){box.innerHTML=catalog.map((it,i)=>'<article class="shop-item"><div><b>'+it[0]+'</b><small>'+it[1]+'</small></div><button data-buy="'+i+'">'+(it[2]?'Comprar · '+it[2]+' ouro':'Em breve')+'</button></article>').join('')}else{const goods=(player.inventory||[]);box.innerHTML=goods.length?goods.map((it,i)=>'<article class="shop-item"><div><b>'+it.name+'</b><small>Valor de venda: '+it.sell+' ouro</small></div><button data-sell="'+i+'">Vender</button></article>').join(''):'<p class="shop-empty">Você ainda não tem itens para vender.</p>'}}
 function buyItem(i){const it=shopCatalog[nearHouse.name].items[i];if(!it||!it[2]){showToast('Este serviço estará disponível em breve.');return}if(player.gold<it[2]){showToast('Ouro insuficiente!');return}player.gold-=it[2];if(it[3]==='potion')player.potions++;else if(it[3]==='mana')player.inventory.push({name:it[0],sell:Math.floor(it[2]*.5),type:it[3]});else if(it[3]==='food'){player.hp=Math.min(player.maxHp,player.hp+35)}else if(it[3]==='rest'){player.hp=player.maxHp;player.mana=player.maxMana}else player.inventory.push({name:it[0],sell:Math.floor(it[2]*.5),type:it[3]});updateHud();renderBuildingItems('buy');save();showToast('Compra realizada!')}
 function sellItem(i){const it=player.inventory.splice(i,1)[0];if(!it)return;player.gold+=it.sell||1;updateHud();renderBuildingItems('sell');save();showToast(it.name+' vendido!')}
 function updateBuildingPrompt(){let found=null,best=105;for(const h of houses){const d=Math.hypot(player.x-(h.x+h.w/2),player.y-(h.y+h.h+28));if(d<best){best=d;found=h}}nearHouse=found;if(found){$('interact-button').classList.remove('hidden');$('interact-button').textContent='ENTRAR · '+found.name}else $('interact-button').classList.add('hidden')}
-function interact(){if($('building-modal')&&!$('building-modal').classList.contains('hidden'))return;if(nearHouse){openBuilding(nearHouse);return}talk()}
+function interact(){if(interactLabSystems())return;if($('building-modal')&&!$('building-modal').classList.contains('hidden'))return;if(nearHouse){openBuilding(nearHouse);return}talk()}
 function talk(){let nearest=null,dist=95;for(const g of guards){const d=Math.hypot(g.x-player.x,g.y-player.y);if(d<dist){dist=d;nearest=g}}if(nearest)showToast(nearest.name+': '+nearest.talk);else showToast('Aproxime-se de um guarda para conversar.')}
 function blocked(x,y){if(fenceBlocked(x,y))return true;for(const h of houses){if(x>h.x-22&&x<h.x+h.w+22&&y>h.y-18&&y<h.y+h.h+20)return true}for(const l of lakes){if(((x-l.x)/(l.rx*.92))**2+((y-l.y)/(l.ry*.92))**2<1)return true}return false}
 function movePlayer(dx,dy,dt){const len=Math.hypot(dx,dy)||1,nx=player.x+dx/len*player.speed*dt,ny=player.y+dy/len*player.speed*dt;if(!blocked(nx,player.y))player.x=Math.max(24,Math.min(W-24,nx));if(!blocked(player.x,ny))player.y=Math.max(24,Math.min(H-24,ny))}
-function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;if(! $('building-modal').classList.contains('hidden')){draw(now);drawMini();requestAnimationFrame(loop);return}if(deathAt){camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop);return}let dx=joyX,dy=joyY;if(keys.has('a')||keys.has('ArrowLeft'))dx--;if(keys.has('d')||keys.has('ArrowRight'))dx++;if(keys.has('w')||keys.has('ArrowUp'))dy--;if(keys.has('s')||keys.has('ArrowDown'))dy++;if(Math.abs(dx)>0.12||Math.abs(dy)>0.12){if(Math.abs(dx)>Math.abs(dy))player.direction=dx<0?'left':'right';else player.direction=dy<0?'up':'down'}movePlayer(dx,dy,dt);movingNow=dx!==0||dy!==0;updateBuildingPrompt();player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
- updateRaidBattle(now,dt);for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
+function loop(now){if(!running)return;const dt=Math.min((now-last)/1000,.04);last=now;if(! $('building-modal').classList.contains('hidden')){draw(now);drawMini();requestAnimationFrame(loop);return}if(deathAt){camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop);return}let dx=joyX,dy=joyY;if(keys.has('a')||keys.has('ArrowLeft'))dx--;if(keys.has('d')||keys.has('ArrowRight'))dx++;if(keys.has('w')||keys.has('ArrowUp'))dy--;if(keys.has('s')||keys.has('ArrowDown'))dy++;if(Math.abs(dx)>0.12||Math.abs(dy)>0.12){if(Math.abs(dx)>Math.abs(dy))player.direction=dx<0?'left':'right';else player.direction=dy<0?'up':'down'}movePlayer(dx,dy,dt);if(player.carrying)player.speed= Math.max(65,statsFor(player.className).speed*.58);else player.speed=statsFor(player.className).speed;movingNow=dx!==0||dy!==0;updateBuildingPrompt();player.mana=Math.min(player.maxMana,player.mana+dt*2.2);
+ updateRaidBattle(now,dt);processLabBodies(now,dt);if(player.carrying){const b=carcasses.find(c=>c.id===player.carrying);if(b){b.x=player.x;b.y=player.y-35}}for(const m of mobs){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);if(dist<250){const d=dist||1;m.x+=(player.x-m.x)/d*58*dt;m.y+=(player.y-m.y)/d*58*dt;if(dist<29&&now>m.nextHit){m.nextHit=now+1000;player.hp=Math.max(0,player.hp-6);hurtUntil=now+320;if(player.hp<=0&&!deathAt){deathAt=now;keys.clear();showToast(player.name+' morreu! Retornará à vila em alguns segundos.');updateHud()}updateHud()}}else if(rand()<.025){m.dir=rand()*Math.PI*2;m.x+=Math.cos(m.dir)*24*dt;m.y+=Math.sin(m.dir)*24*dt}}
  camera.x=Math.max(0,Math.min(W-VIEW.w,player.x-VIEW.w/2));camera.y=Math.max(0,Math.min(H-VIEW.h,player.y-VIEW.h/2));draw(now);drawMini();requestAnimationFrame(loop)}
 function drawPath(){ctx.strokeStyle='#755b3c';ctx.lineWidth=54;ctx.beginPath();for(let x=0;x<=W;x+=70){const y=H*.52+Math.sin(x/300)*105;if(!x)ctx.moveTo(x-camera.x,y-camera.y);else ctx.lineTo(x-camera.x,y-camera.y)}ctx.stroke();ctx.strokeStyle='#b39465';ctx.lineWidth=3;ctx.stroke()}
 function drawLake(l){const x=l.x-camera.x,y=l.y-camera.y;ctx.fillStyle='#314c35';ctx.beginPath();ctx.ellipse(x,y,l.rx+13,l.ry+13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#397e9a';ctx.beginPath();ctx.ellipse(x,y,l.rx,l.ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#75b5c0';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#a5d3d2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x-30,y-15,l.rx*.48,l.ry*.35,-.2,0,Math.PI*2);ctx.stroke()}
@@ -170,7 +300,7 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  const bx=1600-camera.x,by=1840-camera.y;ctx.fillStyle='#55402c';ctx.fillRect(bx-95,by-18,190,36);ctx.fillStyle='#a47b4d';for(let i=0;i<9;i++)ctx.fillRect(bx-88+i*22,by-16,17,32);ctx.strokeStyle='#d0ad73';ctx.lineWidth=4;ctx.strokeRect(bx-95,by-18,190,36);
  for(const r of rocks){const x=r.x-camera.x,y=r.y-camera.y;if(x<-20||y<-20||x>VIEW.w+20||y>VIEW.h+20)continue;ctx.fillStyle='#777d78';ctx.fillRect(x-r.s,y-r.s/2,r.s*2,r.s);ctx.fillStyle='#a2aaa1';ctx.fillRect(x-r.s/2,y-r.s/2,5,3)}
  for(const t of trees){const x=t.x-camera.x,y=t.y-camera.y;if(x<-45||y<-50||x>VIEW.w+45||y>VIEW.h+50)continue;if(houses.some(h=>x+camera.x>h.x-35&&x+camera.x<h.x+h.w+35&&y+camera.y>h.y-45&&y+camera.y<h.y+h.h+35))continue;ctx.fillStyle='#493a2b';ctx.fillRect(x-5,y+4,10,19);ctx.fillStyle='#245535';ctx.fillRect(x-t.s,y-t.s/2,t.s*2,t.s*1.5);ctx.fillStyle='#347344';ctx.fillRect(x-t.s+5,y-t.s/2+4,t.s*2-10,t.s)}
- drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);
+ drawMonsterCamp();drawFence();for(const h of houses)drawHouse(h);for(const g of guards)drawGuard(g);for(const g of gateGuards){drawGuard(g);const gx=g.x-camera.x,gy=g.y-camera.y;if(g.hp>0){ctx.fillStyle='#182019';ctx.fillRect(gx-17,gy-39,34,4);ctx.fillStyle='#61bd69';ctx.fillRect(gx-17,gy-39,34*g.hp/g.maxHp,4);ctx.fillStyle='#f4e3b6';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('Nv.'+g.level+' · '+g.xp+' XP',gx,gy-48)}else{ctx.fillStyle='#ffb4a5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('Retornando...',gx,gy-30)}}drawRaiders(now);
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
@@ -185,10 +315,10 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
    ctx.fillStyle=player.className==='Guardião'?'#b58b48':player.className==='Druida'?'#4b9b69':player.className==='Rastreador'?'#c49b45':'#168de0';ctx.fillRect(x-9,y-13,18,25);
    ctx.fillStyle='#e7bd8b';ctx.fillRect(x-7,y-22,14,12);ctx.fillStyle='#33251f';ctx.fillRect(x-8,y-24,16,5);
  }
- ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-94);
+ drawPlayerCarry(now,x,y);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-94);
  if(now<attackUntil){ctx.strokeStyle='#fff0a0';ctx.lineWidth=5;ctx.beginPath();const a={up:-Math.PI/2,down:Math.PI/2,left:Math.PI,right:0}[player.direction];ctx.arc(x,y,54,a-.8,a+.8);ctx.stroke()}ctx.fillStyle='#15241bcc';ctx.fillRect(12,12,178,38);ctx.fillStyle='#f1e6c5';ctx.font='14px system-ui';ctx.textAlign='left';ctx.fillText('REINOS DE ÉTER',22,29);ctx.font='11px system-ui';ctx.fillText('Vila de Éter e arredores',22,44)}
 function drawMini(){mctx.fillStyle='#244b34';mctx.fillRect(0,0,mini.width,mini.height);mctx.fillStyle='#806544';mctx.fillRect(0,mini.height*.52-2,mini.width,4);for(const l of lakes){mctx.fillStyle='#4389a4';mctx.beginPath();mctx.ellipse(l.x/W*mini.width,l.y/H*mini.height,l.rx/W*mini.width,l.ry/H*mini.height,0,0,Math.PI*2);mctx.fill()}mctx.strokeStyle='#c49a64';mctx.lineWidth=2;mctx.strokeRect(villageFence.x/W*mini.width,villageFence.y/H*mini.height,villageFence.w/W*mini.width,villageFence.h/H*mini.height);mctx.fillStyle='#d6b47a';for(const h of houses)mctx.fillRect(h.x/W*mini.width-3,h.y/H*mini.height-3,6,6);mctx.fillStyle='#fff';mctx.fillRect(player.x/W*mini.width-3,player.y/H*mini.height-3,6,6);mctx.strokeStyle='#fff';mctx.strokeRect(camera.x/W*mini.width,camera.y/H*mini.height,VIEW.w/W*mini.width,VIEW.h/H*mini.height)}
-function continueAfterDeath(){if(!deathAt||!player)return;deathAt=0;player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;camera.x=player.x-VIEW.w/2;camera.y=player.y-VIEW.h/2;keys.clear();updateHud();showToast('Você renasceu na Vila de Éter.');save()}
+function continueAfterDeath(){if(!deathAt||!player)return;player.carrying=null;deathAt=0;player.hp=player.maxHp;player.mana=player.maxMana;player.x=1600;player.y=1170;camera.x=player.x-VIEW.w/2;camera.y=player.y-VIEW.h/2;keys.clear();updateHud();showToast('Você renasceu na Vila de Éter.');save()}
 canvas.addEventListener('pointerdown',e=>{if(!deathAt)return;const r=canvas.getBoundingClientRect(),sx=canvas.width/r.width,sy=canvas.height/r.height,px=(VIEW.w-430)/2,py=(VIEW.h-190)/2,bx=px+115,by=py+128;if((e.clientX-r.left)*sx>=bx&&(e.clientX-r.left)*sx<=bx+200&&(e.clientY-r.top)*sy>=by&&(e.clientY-r.top)*sy<=by+46)continueAfterDeath()});
 const joystick=$('joystick'),stick=$('joystick-stick');
 function resetJoystick(){joyX=0;joyY=0;joyPointer=null;stick.style.transform='translate(-50%,-50%)'}
@@ -200,7 +330,7 @@ $('join-button').addEventListener('click',start);
 $('interact-button').addEventListener('click',()=>{if(nearHouse)openBuilding(nearHouse)});
 $('building-close').addEventListener('click',()=>$('building-modal').classList.add('hidden'));
 document.querySelectorAll('[data-shop-tab]').forEach(b=>b.addEventListener('click',()=>{ $('building-modal').dataset.tab=b.dataset.shopTab;renderBuildingItems(b.dataset.shopTab)}));
-$('building-items').addEventListener('click',e=>{const buy=e.target.closest('[data-buy]'),sell=e.target.closest('[data-sell]');if(buy)buyItem(Number(buy.dataset.buy));if(sell)sellItem(Number(sell.dataset.sell))});
+$('building-items').addEventListener('click',e=>{const buy=e.target.closest('[data-buy]'),sell=e.target.closest('[data-sell]');if(buy)buyItem(Number(buy.dataset.buy));if(sell)sellItem(Number(sell.dataset.sell));if(e.target.closest('[data-lab-upgrade]')){const cost=100*labUpgrade;if(player.gold>=cost){player.gold-=cost;labUpgrade++;showToast('Laboratório melhorado para nível '+labUpgrade);renderLabPanel();updateHud();save()}else showToast('Ouro insuficiente!')}const craft=e.target.closest('[data-craft]');if(craft)craftLab(craft.dataset.craft)});
 $('open-menu').addEventListener('click',()=>openCharacterMenu('status'));$('close-menu').addEventListener('click',()=>$('character-menu').classList.add('hidden'));document.querySelectorAll('.menu-tabs button').forEach(b=>b.addEventListener('click',()=>{$('character-menu').dataset.tab=b.dataset.tab;renderCharacterMenu(b.dataset.tab)}));$('save-button').addEventListener('click',save);$('mobile-attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('mobile-potion').addEventListener('pointerdown',e=>{e.preventDefault();potion()});$('hotbar-attack').addEventListener('click',attack);$('hotbar-potion').addEventListener('click',potion);$('hotbar-magic').addEventListener('click',magic);
 window.addEventListener('keydown',e=>{if(deathAt&&e.key==='Enter'){continueAfterDeath();return}if(deathAt)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','1','2','3','e','E'].includes(e.key))e.preventDefault();if(e.key===' ')attack();if(e.key==='1')attack();if(e.key==='2')potion();if(e.key==='3')magic();if(e.key==='e'||e.key==='E')interact();keys.add(e.key===' '?' ':e.key)});window.addEventListener('keyup',e=>keys.delete(e.key===' '?' ':e.key));document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k);b.setPointerCapture?.(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>keys.delete(k)))});window.addEventListener('beforeunload',()=>{if(player)try{localStorage.setItem(SAVE,JSON.stringify(player))}catch{}});
 })();
