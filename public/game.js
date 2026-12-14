@@ -101,11 +101,11 @@ function awardGuardXp(g,amount){
  }
 }
 function saveDefenders(){
- try{localStorage.setItem('reinos-eter-guards-v2',JSON.stringify(gateGuards.map(g=>({name:g.name,xp:g.xp,totalXp:g.totalXp||0,level:g.level,skills:g.skills||[]}))))}catch{}
+ try{localStorage.setItem('reinos-eter-guards-v2',JSON.stringify(gateGuards.map(g=>({name:g.name,xp:g.xp,totalXp:g.totalXp||0,level:g.level,skills:g.skills||[],order:g.order||'patrol'}))))}catch{}
 }
 function restoreDefenders(){
  try{const saved=JSON.parse(localStorage.getItem('reinos-eter-guards-v2')||'[]');
-  for(const g of gateGuards){const old=saved.find(s=>s.name===g.name);if(!old)continue;g.xp=old.xp||0;g.totalXp=old.totalXp||old.xp||0;g.level=old.level||1;g.skills=Array.isArray(old.skills)?old.skills.slice(0,5):[];
+  for(const g of gateGuards){const old=saved.find(s=>s.name===g.name);if(!old)continue;g.xp=old.xp||0;g.totalXp=old.totalXp||old.xp||0;g.level=old.level||1;g.skills=Array.isArray(old.skills)?old.skills.slice(0,5):[];g.order=old.order||'patrol';
    for(const s of g.skills){const def=GUARD_SKILLS.find(x=>x.id===s.id);if(def)def.apply(g)}
   }
  }catch{}
@@ -166,9 +166,12 @@ function updateRaidBattle(now,dt){
    }
   }else{
    if(g.order==='hold')continue;
-   const p=guardPatrolTarget(g),d=Math.hypot(p.x-g.x,p.y-g.y);
-   if(d<20){g.patrolIndex=(g.patrolIndex+1)%patrolRoute.length;g.routeWait=now+350}
-   else if(now>=(g.routeWait||0)){g.x+=(p.x-g.x)/d*(g.patrolSpeed||48)*dt;g.y+=(p.y-g.y)/d*(g.patrolSpeed||48)*dt}
+   let p=guardPatrolTarget(g);
+   if(g.order==='follow'){p={x:player.x+(selectedGuardIndex%2?55:-55),y:player.y+70};}
+   else if(g.order==='defend'){p={x:g.baseX,y:g.baseY};}
+   const d=Math.hypot(p.x-g.x,p.y-g.y);
+   if(g.order==='patrol'&&d<20){g.patrolIndex=(g.patrolIndex+1)%patrolRoute.length;g.routeWait=now+350}
+   else if(d>18&&now>=(g.routeWait||0)){g.x+=(p.x-g.x)/d*(g.patrolSpeed||48)*dt;g.y+=(p.y-g.y)/d*(g.patrolSpeed||48)*dt}
   }
  }
  for(const r of raiders){
