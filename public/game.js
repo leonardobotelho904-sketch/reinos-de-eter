@@ -1,7 +1,6 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),mini=$('minimap'),mctx=mini.getContext('2d');
-const guardianSprite=new Image();guardianSprite.src='https://raw.githubusercontent.com/leonardobotelho904-sketch/reinos-de-eter/main/assets/characters/guardiao.png';
 const blueSprites={};
 for(const file of ['parado','andar_baixo','andar_cima','andar_esquerda','andar_direita','ataque','dano']){
  const img=new Image();
@@ -53,24 +52,14 @@ function draw(now){ctx.fillStyle='#477d48';ctx.fillRect(0,0,VIEW.w,VIEW.h);for(l
  for(const m of mobs){if(!m.alive)continue;const x=m.x-camera.x,y=m.y-camera.y;if(x<-40||y<-40||x>VIEW.w+40||y>VIEW.h+40)continue;ctx.fillStyle='#183326';ctx.fillRect(x-13,y+8,26,5);ctx.fillStyle=now<m.hit?'#e5f4a3':'#70c96b';ctx.beginPath();ctx.ellipse(x,y,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#244c31';ctx.fillRect(x-7,y-3,3,3);ctx.fillRect(x+4,y-3,3,3);ctx.fillStyle='#263b2b';ctx.fillRect(x-12,y-21,24,4);ctx.fillStyle='#d45c52';ctx.fillRect(x-12,y-21,24*Math.max(0,m.hp/m.maxHp),4)}
  const x=player.x-camera.x,y=player.y-camera.y;
  const moving=movingNow;
- if(player.className==='Arcanista'){
-   const spriteName=now<hurtUntil?'dano':now<attackUntil?'ataque':moving?({down:'andar_baixo',up:'andar_cima',left:'andar_esquerda',right:'andar_direita'}[player.direction]||'parado'):'parado';
-   const sprite=blueSprites[spriteName];
-   if(sprite&&sprite.complete&&sprite.naturalWidth>=512){
-     const frame=(spriteName==='parado')?0:Math.floor(now/105)%4;
-     ctx.drawImage(sprite,frame*128,0,128,128,x-48,y-65,96,96);
-   }else{
-     ctx.fillStyle='#17231a';ctx.fillRect(x-11,y+10,22,5);
-     ctx.fillStyle='#168de0';ctx.fillRect(x-9,y-13,18,25);
-     ctx.fillStyle='#b8eaff';ctx.fillRect(x-7,y-22,14,12);
-   }
- }else if(player.className==='Guardião'&&guardianSprite.complete&&guardianSprite.naturalWidth>=1536){
-   const frame=moving?Math.floor(now/115)%6:0;
-   const row={down:0,left:1,right:2,up:3}[player.direction]??0;
-   ctx.drawImage(guardianSprite,frame*256,row*256,256,256,x-42,y-75,84,84);
+ const spriteName=now<hurtUntil?'dano':now<attackUntil?'ataque':moving?({down:'andar_baixo',up:'andar_cima',left:'andar_esquerda',right:'andar_direita'}[player.direction]||'parado'):'parado';
+ const sprite=blueSprites[spriteName];
+ if(sprite&&sprite.complete&&sprite.naturalWidth>=512&&sprite.naturalHeight>=128){
+   const frame=spriteName==='parado'?Math.floor(now/280)%4:Math.min(3,Math.floor((now%360)/90));
+   ctx.drawImage(sprite,frame*128,0,128,128,x-48,y-65,96,96);
  }else{
    ctx.fillStyle='#17231a';ctx.fillRect(x-11,y+10,22,5);
-   ctx.fillStyle=player.className==='Rastreador'?'#c49b45':player.className==='Druida'?'#4b9b69':'#65a9e8';ctx.fillRect(x-9,y-13,18,25);
+   ctx.fillStyle=player.className==='Guardião'?'#b58b48':player.className==='Druida'?'#4b9b69':player.className==='Rastreador'?'#c49b45':'#168de0';ctx.fillRect(x-9,y-13,18,25);
    ctx.fillStyle='#e7bd8b';ctx.fillRect(x-7,y-22,14,12);ctx.fillStyle='#33251f';ctx.fillRect(x-8,y-24,16,5);
  }
  ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(player.name,x,y-79);
