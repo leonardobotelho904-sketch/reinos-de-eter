@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Reinos de Éter — RPG Online</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game-shell">
+    <header class="topbar">
+      <div class="brand">REINOS DE ÉTER <span>ONLINE</span></div>
+      <div id="connection" class="connection">Conectando...</div>
+      <div id="online-count">0 / 10 jogadores</div>
+    </header>
+
+    <section id="login-panel" class="panel">
+      <h1>Entre no mundo</h1>
+      <p>Crie seu aventureiro. Este é o primeiro protótipo multiplayer.</p>
+      <label>Nome do personagem
+        <input id="player-name" maxlength="16" placeholder="Seu nome" value="Aventureiro">
+      </label>
+      <label>Classe inicial
+        <select id="player-class">
+          <option value="Guardião">Guardião — defesa e força</option>
+          <option value="Arcanista">Arcanista — magia e energia</option>
+          <option value="Rastreador">Rastreador — agilidade e precisão</option>
+          <option value="Druida">Druida — natureza e cura</option>
+        </select>
+      </label>
+      <button id="join-button">Entrar no mundo</button>
+      <p id="login-error" class="error"></p>
+    </section>
+
+    <section id="game-panel" class="hidden">
+      <div class="hud">
+        <div><strong id="hero-name">Aventureiro</strong><small id="hero-class">Viajante</small></div>
+        <div class="health"><span id="hp-label">100 / 100 HP</span><div><i></i></div></div>
+        <div class="hint">WASD / setas: mover · Espaço: atacar</div>
+      </div>
+      <div class="game-wrap">
+        <canvas id="game" width="960" height="600"></canvas>
+      </div>
+      <div class="mobile-controls">
+        <div class="dpad">
+          <button data-key="ArrowUp">▲</button>
+          <div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div>
+        </div>
+        <button id="mobile-attack" class="attack-button">ATACAR</button>
+      </div>
+      <div class="chat">
+        <div id="chat-log" aria-live="polite"><p>Bem-vindo a Reinos de Éter!</p></div>
+        <form id="chat-form"><input id="chat-input" maxlength="120" placeholder="Enviar mensagem..."><button>Enviar</button></form>
+      </div>
+    </section>
+    <footer>Protótipo inicial · Mundo compartilhado · Limite de 10 jogadores</footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="config.js"></script>\n  <script src="game.js"></script>
+</body>
+</html>
