@@ -20,12 +20,24 @@
     <section id="game-panel" class="hidden">
       <div class="hud">
         <div class="hero-info"><strong id="hero-name">Aventureiro</strong><small id="hero-class">Guardião · Nível 1</small></div>
-        <div class="stats"><div class="bar-label"><span>VIDA</span><span id="hp-label">100 / 100</span></div><div class="bar hp"><i id="hp-fill"></i></div><div class="bar-label"><span>EXPERIÊNCIA</span><span id="xp-label">0 / 30 XP</span></div><div class="bar xp"><i id="xp-fill"></i></div></div>
+        <div class="stats">
+          <div class="bar-label"><span>VIDA</span><span id="hp-label">100 / 100</span></div><div class="bar hp"><i id="hp-fill"></i></div>
+          <div class="bar-label"><span>MANA</span><span id="mana-label">60 / 60</span></div><div class="bar mana"><i id="mana-fill"></i></div>
+          <div class="bar-label"><span>EXPERIÊNCIA</span><span id="xp-label">0 / 30 XP</span></div><div class="bar xp"><i id="xp-fill"></i></div>
+        </div>
         <div class="currency"><span>◆ <b id="gold-label">0</b> ouro</span><span>⚔ <b id="level-label">Nível 1</b></span></div>
       </div>
-      <div class="game-wrap"><canvas id="game" width="960" height="600" aria-label="Mapa do jogo"></canvas><div id="toast" class="toast"></div></div>
-      <div class="mobile-controls"><div class="dpad"><button data-key="ArrowUp">▲</button><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div></div><button id="mobile-attack" class="attack-button">ATACAR</button></div>
-      <div class="bottom-info"><span>WASD / setas: mover</span><span>Espaço: atacar</span><span>Derrote os slimes para ganhar XP e ouro</span><button id="save-button">Salvar</button></div>
+      <div class="game-wrap">
+        <canvas id="game" width="960" height="600" aria-label="Mapa do jogo"></canvas>
+        <canvas id="minimap" width="180" height="135" aria-label="Minimapa"></canvas>
+        <div id="toast" class="toast"></div>
+      </div>
+      <div class="mobile-controls">
+        <div class="dpad"><button data-key="ArrowUp">▲</button><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div></div>
+        <div class="action-controls"><button id="mobile-attack" class="attack-button">ATACAR</button><button id="mobile-potion" class="potion-button">POÇÃO <span id="potion-count">3</span></button></div>
+      </div>
+      <div class="hotbar"><span>ATALHOS</span><button id="hotbar-attack">1 · Ataque</button><button id="hotbar-potion">2 · Poção</button><button id="hotbar-magic">3 · Magia</button></div>
+      <div class="bottom-info"><span>WASD / setas: mover</span><span>Espaço: atacar · 1: ataque · 2: poção · 3: magia</span><span>Explore a vila, fale com os guardas e derrote monstros</span><button id="save-button">Salvar</button></div>
     </section>
     <footer>Protótipo solo · Reinos de Éter</footer>
   </main>
