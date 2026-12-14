@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),mini=$('minimap'),mctx=mini.getContext('2d');
-const guardianSprite=new Image();guardianSprite.src='/assets/characters/guardiao.png';
+const guardianSprite=new Image();guardianSprite.src='https://raw.githubusercontent.com/leonardobotelho904-sketch/reinos-de-eter/main/assets/characters/guardiao.png';
 const W=3200,H=2400,VIEW={w:canvas.width,h:canvas.height},SAVE='reinos-eter-solo-v2';
 let player=null,mobs=[],keys=new Set(),camera={x:0,y:0},last=0,attackUntil=0,toastTimer=0,running=false;
 let seed=8421;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
