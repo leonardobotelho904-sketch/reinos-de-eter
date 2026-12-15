@@ -57,3 +57,15 @@
 #login-panel #join-button{background:linear-gradient(#e4c27c,#a97835);border:1px solid #f5d99c;color:#21190d;box-shadow:0 4px 12px #0008;font-size:1.05rem;padding:14px}
 #login-panel .small-note{color:#e6ddc8}
 @media(max-width:600px){#login-panel{min-height:600px;margin:2vh auto;padding:20px;background-position:center top}#login-panel h1{font-size:2rem}}
+
+/* Ajuste definitivo: arte como faixa superior, formulário limpo abaixo */
+#login-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;max-width:760px;min-height:0;margin:2vh auto;padding:370px clamp(20px,5vw,42px) 28px;background:linear-gradient(180deg,#14231d 0%,#101a17 100%)!important;border:2px solid #b38a4c;border-radius:18px;box-shadow:0 22px 65px #000b}
+#login-panel::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:345px;background-image:linear-gradient(180deg,rgba(5,10,12,.02) 65%,#14231d 100%),url('/assets/tela_inicio.png');background-repeat:no-repeat;background-position:center top;background-size:100% auto;border-bottom:1px solid #a98245}
+#login-panel h1{font-family:Georgia,serif;font-size:clamp(1.8rem,5vw,2.6rem);letter-spacing:.02em;text-shadow:0 2px 8px #000;color:#f5d58c;margin:0 0 2px}
+#login-panel>p{margin:0 0 8px;color:#e3e8dc;text-shadow:none}
+#login-panel label{display:flex;flex-direction:column;gap:8px;margin:4px 0;color:#f3e5c6;text-shadow:none}
+#login-panel input,#login-panel select{width:100%;box-sizing:border-box;background:#0d1714;border:1px solid #806d4b;border-radius:10px;color:#fff;padding:14px 15px;min-height:54px}
+#login-panel #join-button{width:100%;min-height:58px;margin:8px 0 12px;background:linear-gradient(#e4c27c,#a97835);border:1px solid #f5d99c;border-radius:10px;color:#21190d;box-shadow:0 4px 12px #0008;font-size:1.05rem;font-weight:800}
+#login-panel .small-note{margin-top:8px;color:#b9c7b9;font-size:.9rem}
+#login-panel #login-error{color:#ffb5a9}
+@media(max-width:600px){#login-panel{padding:290px 18px 24px;margin:2vh auto;gap:10px}#login-panel::before{height:270px;background-size:auto 430px;background-position:center top}#login-panel h1{font-size:1.8rem}}
