@@ -47,3 +47,13 @@
 @media(max-width:650px){.interact-button{bottom:138px}.building-window{max-height:90%}}
 
 .soldier-panel{position:absolute;z-index:12;inset:5% 4%;max-height:90%;overflow:auto;background:#111b18f5;border:2px solid #a88750;color:#eee1c4;padding:12px;box-shadow:0 8px 30px #000c}.soldier-panel.hidden{display:none}.soldier-panel header{display:flex;justify-content:space-between;align-items:center;padding:5px 2px 12px;border-bottom:1px solid #806744}.soldier-panel header b{font:bold 1rem Georgia;color:#f0d39a}.soldier-panel button{background:#604b30;border:1px solid #b99a63;color:#fff0ce;padding:8px;margin:3px;border-radius:3px;font-size:.72rem}.soldier-panel .soldier-card{background:#202a24;border:1px solid #465044;padding:9px;margin:7px 0}.soldier-panel .soldier-card small{display:block;color:#c6c0a9;font-size:.7rem;line-height:1.5}.soldier-panel .selected{border-color:#e3c27c;background:#354333}.soldier-panel .orders{display:flex;flex-wrap:wrap;gap:3px}.hero-info{flex-wrap:wrap}
+
+/* Capa ilustrada da tela de entrada */
+#login-panel{position:relative;isolation:isolate;overflow:hidden;max-width:760px;min-height:590px;margin:3vh auto;padding:clamp(22px,5vw,48px);display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(5,14,17,.08) 0%,rgba(5,12,14,.12) 35%,rgba(7,15,13,.94) 72%,#101b17 100%),url('/assets/tela_inicio.png') center 27%/cover no-repeat!important;border:2px solid #b38a4c;border-radius:15px;box-shadow:0 22px 65px #000b}
+#login-panel h1{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3.3rem);letter-spacing:.04em;text-shadow:0 3px 9px #000;color:#f5d58c;margin:0 0 6px}
+#login-panel>p{color:#f0ead7;text-shadow:0 2px 5px #000}
+#login-panel label{color:#fff0ce;text-shadow:0 2px 4px #000}
+#login-panel input,#login-panel select{background:#101a17ef;border-color:#b18b50}
+#login-panel #join-button{background:linear-gradient(#e4c27c,#a97835);border:1px solid #f5d99c;color:#21190d;box-shadow:0 4px 12px #0008;font-size:1.05rem;padding:14px}
+#login-panel .small-note{color:#e6ddc8}
+@media(max-width:600px){#login-panel{min-height:600px;margin:2vh auto;padding:20px;background-position:center top}#login-panel h1{font-size:2rem}}
